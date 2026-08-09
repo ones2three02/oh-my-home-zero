@@ -9,6 +9,27 @@ from scene_builder import HOUSE_ROOT_NAME
 MAX_GLB_BYTES = 20 * 1024 * 1024
 
 
+def _ensure_house_root_object():
+    house_collection = bpy.data.collections.get(HOUSE_ROOT_NAME)
+    if house_collection is None:
+        raise ValueError("HouseRoot collection does not exist")
+    root = bpy.data.objects.get(HOUSE_ROOT_NAME)
+    if root is None:
+        root = bpy.data.objects.new(HOUSE_ROOT_NAME, None)
+        house_collection.objects.link(root)
+    elif root.type != "EMPTY":
+        raise ValueError("HouseRoot object must be an Empty")
+    root["entityType"] = "house"
+
+    for object_ in list(house_collection.all_objects):
+        if object_ != root and object_.parent is None:
+            world_matrix = object_.matrix_world.copy()
+            object_.parent = root
+            object_.matrix_world = world_matrix
+    bpy.context.view_layer.update()
+    return root
+
+
 def _visible_house_objects():
     house_root = bpy.data.collections.get(HOUSE_ROOT_NAME)
     if house_root is None:
@@ -22,6 +43,7 @@ def _visible_house_objects():
 
 def export_glb(output_path):
     output_path = Path(output_path)
+    _ensure_house_root_object()
     objects = _visible_house_objects()
     if not any(object_.type == "MESH" for object_ in objects):
         raise ValueError("HouseRoot has no visible mesh objects")

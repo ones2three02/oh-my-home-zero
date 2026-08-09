@@ -75,22 +75,25 @@ def _require_document(value):
         if room.get("floorMaterialId") not in material_ids:
             raise ValueError(f"room {room['id']} references an unknown floor material")
     for wall in value["walls"]:
-        if wall.get("materialId") not in material_ids:
+        if wall.get("materialId") is not None and wall["materialId"] not in material_ids:
             raise ValueError(f"wall {wall['id']} references an unknown material")
     for door in value["doors"]:
         if door.get("wallId") not in wall_ids:
             raise ValueError(f"door {door['id']} references an unknown wall")
-        if door.get("materialId") not in material_ids:
+        if door.get("materialId") is not None and door["materialId"] not in material_ids:
             raise ValueError(f"door {door['id']} references an unknown material")
     for window in value["windows"]:
         if window.get("wallId") not in wall_ids:
             raise ValueError(f"window {window['id']} references an unknown wall")
-        if window.get("glassMaterialId") not in material_ids:
+        if (
+            window.get("glassMaterialId") is not None
+            and window["glassMaterialId"] not in material_ids
+        ):
             raise ValueError(f"window {window['id']} references an unknown glass material")
     for item in value["furniture"]:
         if item.get("roomId") not in room_ids:
             raise ValueError(f"furniture {item['id']} references an unknown room")
-        if item.get("materialId") not in material_ids:
+        if item.get("materialId") is not None and item["materialId"] not in material_ids:
             raise ValueError(f"furniture {item['id']} references an unknown material")
     return value
 
@@ -118,10 +121,56 @@ def _assign_material(objects, material):
             mesh.data.materials.append(material)
 
 
+def _assign_window_materials(root, frame_material, glass_material):
+    for mesh in _descendant_meshes(root):
+        material = glass_material if mesh.name.endswith("__glass") else frame_material
+        _assign_material([mesh], material)
+
+
+def _fallback_material(materials, fallback_materials, kind, project_id):
+    cached = fallback_materials.get(kind)
+    if cached is not None:
+        return cached
+
+    material_id = f"oh-my-home-default-{kind}"
+    suffix = 2
+    while material_id in materials:
+        material_id = f"oh-my-home-default-{kind}-{suffix}"
+        suffix += 1
+    if kind == "opaque":
+        config = {
+            "id": material_id,
+            "name": "Oh My Home Default Opaque",
+            "baseColor": "#D8D4CC",
+            "roughness": 0.65,
+            "metalness": 0.0,
+            "opacity": 1.0,
+            "transmission": 0.0,
+        }
+    elif kind == "glass":
+        config = {
+            "id": material_id,
+            "name": "Oh My Home Default Glass",
+            "baseColor": "#B8DCE8",
+            "roughness": 0.08,
+            "metalness": 0.0,
+            "opacity": 0.35,
+            "transmission": 0.8,
+        }
+    else:
+        raise ValueError(f"unknown fallback material kind: {kind}")
+    config["projectId"] = project_id
+    fallback = build_material(config)
+    materials[material_id] = fallback
+    fallback_materials[kind] = fallback
+    return fallback
+
+
 def _build_scene(house):
     reset_scene()
     project_id = house["project"]["id"]
     materials = {}
+    fallback_materials = {}
     for material_config in house["materials"]:
         config = dict(material_config)
         config["projectId"] = project_id
@@ -134,19 +183,46 @@ def _build_scene(house):
     openings_by_wall = {wall_id: [] for wall_id in walls}
     for opening in [*house["doors"], *house["windows"]]:
         openings_by_wall[opening["wallId"]].append(opening)
+    wall_materials = {}
     for wall in house["walls"]:
         pieces = build_wall_segments(wall, openings_by_wall[wall["id"]])
-        _assign_material(pieces, materials[wall["materialId"]])
+        material_id = wall.get("materialId")
+        wall_material = (
+            materials[material_id]
+            if material_id is not None
+            else _fallback_material(materials, fallback_materials, "opaque", project_id)
+        )
+        _assign_material(pieces, wall_material)
+        wall_materials[wall["id"]] = wall_material
 
     for door in house["doors"]:
         root = build_door(door, walls[door["wallId"]])
-        _assign_material([root], materials[door["materialId"]])
+        material_id = door.get("materialId")
+        door_material = (
+            materials[material_id]
+            if material_id is not None
+            else wall_materials[door["wallId"]]
+        )
+        _assign_material([root], door_material)
     for window in house["windows"]:
         root = build_window(window, walls[window["wallId"]])
-        _assign_material([root], materials[window["glassMaterialId"]])
+        frame_material = wall_materials[window["wallId"]]
+        glass_material_id = window.get("glassMaterialId")
+        glass_material = (
+            materials[glass_material_id]
+            if glass_material_id is not None
+            else _fallback_material(materials, fallback_materials, "glass", project_id)
+        )
+        _assign_window_materials(root, frame_material, glass_material)
     for item in house["furniture"]:
         root = build_furniture(item, FURNITURE_CATALOG)
-        _assign_material([root], materials[item["materialId"]])
+        material_id = item.get("materialId")
+        furniture_material = (
+            materials[material_id]
+            if material_id is not None
+            else _fallback_material(materials, fallback_materials, "opaque", project_id)
+        )
+        _assign_material([root], furniture_material)
 
 
 def _log(output_directory, event, **details):
@@ -182,18 +258,31 @@ def main():
     except (Exception, SystemExit) as error:
         build_id = getattr(args, "build_id", None)
         output = getattr(args, "output", None)
-        if output is not None:
-            output_directory = Path(output)
-            output_directory.mkdir(parents=True, exist_ok=True)
-            (output_directory / "manifest.json").unlink(missing_ok=True)
-            _log(output_directory, "build_failed", buildId=build_id, error=str(error))
         failure = {
             "ok": False,
             "code": "BUILD_FAILED",
             "buildId": build_id,
             "message": str(error),
         }
-        sys.stderr.write(json.dumps(failure, ensure_ascii=False, sort_keys=True) + "\n")
+        try:
+            sys.stderr.write(json.dumps(failure, ensure_ascii=False, sort_keys=True) + "\n")
+            sys.stderr.flush()
+        except Exception:
+            pass
+        if output is not None:
+            output_directory = Path(output)
+            try:
+                output_directory.mkdir(parents=True, exist_ok=True)
+            except Exception:
+                pass
+            try:
+                (output_directory / "manifest.json").unlink(missing_ok=True)
+            except Exception:
+                pass
+            try:
+                _log(output_directory, "build_failed", buildId=build_id, error=str(error))
+            except Exception:
+                pass
         return 1
 
 

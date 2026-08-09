@@ -11,13 +11,71 @@ import bpy
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_PATH = Path(__file__).resolve().parent / "fixtures" / "single-room.json"
+OMITTED_MATERIALS_FIXTURE_PATH = (
+    Path(__file__).resolve().parent / "fixtures" / "single-room-omitted-materials.json"
+)
+
+
+def run_blender_build(input_path, output_path, build_id):
+    return subprocess.run(
+        [
+            bpy.app.binary_path,
+            "--factory-startup",
+            "--background",
+            "--python",
+            str(PROJECT_ROOT / "blender" / "build_house.py"),
+            "--",
+            "--input",
+            str(input_path),
+            "--output",
+            str(output_path),
+            "--build-id",
+            build_id,
+        ],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+
+def read_glb_json(path):
+    glb = path.read_bytes()
+    if glb[:4] != b"glTF" or struct.unpack("<I", glb[4:8])[0] != 2:
+        raise AssertionError("fixture artifact is not GLB2")
+    json_length, chunk_type = struct.unpack("<II", glb[12:20])
+    if chunk_type != 0x4E4F534A:
+        raise AssertionError("first GLB chunk is not JSON")
+    return json.loads(glb[20 : 20 + json_length].decode("utf-8").rstrip(" \x00"))
+
+
+def material_names_for_node(gltf, node):
+    mesh = gltf["meshes"][node["mesh"]]
+    return {
+        gltf["materials"][primitive["material"]]["name"]
+        for primitive in mesh["primitives"]
+    }
+
+
+def mesh_descendants(gltf, root):
+    result = []
+    pending = list(root.get("children", []))
+    while pending:
+        node = gltf["nodes"][pending.pop()]
+        if "mesh" in node:
+            result.append(node)
+        pending.extend(node.get("children", []))
+    return result
 
 
 def single_room_house():
     fixture = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     window = dict(fixture["window"])
+    window.pop("roomId", None)
     window["wallId"] = "wall-north"
     window["offset"] = 1.2
+    door = dict(fixture["door"])
+    door.pop("roomId", None)
     return {
         "schemaVersion": "1.0.0",
         "project": {"id": "single-room", "name": "Single Room", "expectedArea": 16},
@@ -25,10 +83,42 @@ def single_room_house():
         "coordinateSystem": "Y_UP_RIGHT_HANDED",
         "defaults": {"wallHeight": 2.8, "wallThickness": 0.2, "doorHeight": 2.1},
         "materials": [
-            {"id": "floor-test", "name": "Floor", "baseColor": "#C8A878", "roughness": 0.55, "metalness": 0, "opacity": 1, "transmission": 0},
-            {"id": "wall-test", "name": "Wall", "baseColor": "#F2F0EA", "roughness": 0.75, "metalness": 0, "opacity": 1, "transmission": 0},
-            {"id": "door-test", "name": "Door", "baseColor": "#805A3B", "roughness": 0.5, "metalness": 0, "opacity": 1, "transmission": 0},
-            {"id": "glass-test", "name": "Glass", "baseColor": "#B8DCE8", "roughness": 0.08, "metalness": 0, "opacity": 0.35, "transmission": 0.8},
+            {
+                "id": "floor-test",
+                "name": "Floor",
+                "baseColor": "#C8A878",
+                "roughness": 0.55,
+                "metalness": 0,
+                "opacity": 1,
+                "transmission": 0,
+            },
+            {
+                "id": "wall-test",
+                "name": "Wall",
+                "baseColor": "#F2F0EA",
+                "roughness": 0.75,
+                "metalness": 0,
+                "opacity": 1,
+                "transmission": 0,
+            },
+            {
+                "id": "door-test",
+                "name": "Door",
+                "baseColor": "#805A3B",
+                "roughness": 0.5,
+                "metalness": 0,
+                "opacity": 1,
+                "transmission": 0,
+            },
+            {
+                "id": "glass-test",
+                "name": "Glass",
+                "baseColor": "#B8DCE8",
+                "roughness": 0.08,
+                "metalness": 0,
+                "opacity": 0.35,
+                "transmission": 0.8,
+            },
         ],
         "rooms": [fixture["room"]],
         "walls": [
@@ -43,7 +133,7 @@ def single_room_house():
                 "materialId": "wall-test",
             },
         ],
-        "doors": [{**fixture["door"], "materialId": "door-test"}],
+        "doors": [{**door, "materialId": "door-test"}],
         "windows": [window],
         "furniture": [],
     }
@@ -57,26 +147,7 @@ class BuildPipelineTests(unittest.TestCase):
             output_path = temporary / "output"
             input_path.write_text(json.dumps(single_room_house()), encoding="utf-8")
 
-            result = subprocess.run(
-                [
-                    bpy.app.binary_path,
-                    "--factory-startup",
-                    "--background",
-                    "--python",
-                    str(PROJECT_ROOT / "blender" / "build_house.py"),
-                    "--",
-                    "--input",
-                    str(input_path),
-                    "--output",
-                    str(output_path),
-                    "--build-id",
-                    "pipeline-test",
-                ],
-                cwd=PROJECT_ROOT,
-                capture_output=True,
-                text=True,
-                timeout=120,
-            )
+            result = run_blender_build(input_path, output_path, "pipeline-test")
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             glb_path = output_path / "house.glb"
@@ -128,26 +199,7 @@ class BuildPipelineTests(unittest.TestCase):
             (output_path / "manifest.json").write_text('{"status":"success"}', encoding="utf-8")
             input_path.write_text('{"schemaVersion":"1.0.0"}', encoding="utf-8")
 
-            result = subprocess.run(
-                [
-                    bpy.app.binary_path,
-                    "--factory-startup",
-                    "--background",
-                    "--python",
-                    str(PROJECT_ROOT / "blender" / "build_house.py"),
-                    "--",
-                    "--input",
-                    str(input_path),
-                    "--output",
-                    str(output_path),
-                    "--build-id",
-                    "invalid-test",
-                ],
-                cwd=PROJECT_ROOT,
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
+            result = run_blender_build(input_path, output_path, "invalid-test")
 
             self.assertNotEqual(result.returncode, 0)
             structured_lines = [line for line in result.stderr.splitlines() if line.startswith("{")]
@@ -157,6 +209,117 @@ class BuildPipelineTests(unittest.TestCase):
             self.assertEqual(failure["code"], "BUILD_FAILED")
             self.assertEqual(failure["buildId"], "invalid-test")
             self.assertFalse((output_path / "manifest.json").exists())
+
+    def test_output_file_failure_still_emits_structured_stderr_without_traceback(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            input_path = temporary / "house.json"
+            output_path = temporary / "occupied-output"
+            input_path.write_text(json.dumps(single_room_house()), encoding="utf-8")
+            output_path.write_text("occupied-output", encoding="utf-8")
+
+            result = run_blender_build(input_path, output_path, "output-file-test")
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("Traceback", result.stderr)
+            structured_lines = [line for line in result.stderr.splitlines() if line.startswith("{")]
+            self.assertEqual(len(structured_lines), 1, result.stderr)
+            failure = json.loads(structured_lines[0])
+            self.assertEqual(failure["code"], "BUILD_FAILED")
+            self.assertEqual(failure["buildId"], "output-file-test")
+            self.assertEqual(output_path.read_text(encoding="utf-8"), "occupied-output")
+
+    def test_glb_scene_has_house_root_and_preserves_entity_extras(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            input_path = temporary / "house.json"
+            output_path = temporary / "output"
+            input_path.write_text(json.dumps(single_room_house()), encoding="utf-8")
+
+            result = run_blender_build(input_path, output_path, "house-root-test")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            gltf = read_glb_json(output_path / "house.glb")
+
+            roots = [
+                (index, node)
+                for index, node in enumerate(gltf["nodes"])
+                if node.get("name") == "HouseRoot"
+            ]
+            self.assertEqual(len(roots), 1)
+            root_index, root = roots[0]
+            scene = gltf["scenes"][gltf.get("scene", 0)]
+            self.assertIn(root_index, scene["nodes"])
+            self.assertGreater(len(root.get("children", [])), 0)
+            entity_ids = {
+                node.get("extras", {}).get("entityId")
+                for node in gltf["nodes"]
+            }
+            self.assertTrue({"room-main", "door-main", "window-main"}.issubset(entity_ids))
+
+    def test_window_frame_uses_wall_material_and_pane_uses_glass(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            input_path = temporary / "house.json"
+            output_path = temporary / "output"
+            input_path.write_text(json.dumps(single_room_house()), encoding="utf-8")
+
+            result = run_blender_build(input_path, output_path, "window-material-test")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            gltf = read_glb_json(output_path / "house.glb")
+            nodes = {node.get("name"): node for node in gltf["nodes"]}
+
+            for suffix in ("frame-left", "frame-right", "frame-bottom", "frame-top"):
+                node = nodes[f"window__window-main__{suffix}"]
+                self.assertEqual(material_names_for_node(gltf, node), {"material__wall-test"})
+            glass = nodes["window__window-main__glass"]
+            self.assertEqual(material_names_for_node(gltf, glass), {"material__glass-test"})
+
+    def test_schema_valid_missing_material_references_use_deterministic_fallbacks(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            input_path = temporary / "house.json"
+            output_path = temporary / "output"
+            house = json.loads(OMITTED_MATERIALS_FIXTURE_PATH.read_text(encoding="utf-8"))
+            input_path.write_text(json.dumps(house), encoding="utf-8")
+
+            result = run_blender_build(input_path, output_path, "fallback-material-test")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            gltf = read_glb_json(output_path / "house.glb")
+            material_names = {material["name"] for material in gltf["materials"]}
+            self.assertEqual(
+                material_names,
+                {
+                    "material__floor-test",
+                    "material__oh-my-home-default-opaque",
+                    "material__oh-my-home-default-glass",
+                },
+            )
+            self.assertTrue(
+                all(
+                    "material" in primitive
+                    for mesh in gltf["meshes"]
+                    for primitive in mesh["primitives"]
+                )
+            )
+
+            nodes = {node.get("name"): node for node in gltf["nodes"]}
+            window_frame = nodes["window__window-main__frame-left"]
+            window_glass = nodes["window__window-main__glass"]
+            self.assertEqual(
+                material_names_for_node(gltf, window_frame),
+                {"material__oh-my-home-default-opaque"},
+            )
+            self.assertEqual(
+                material_names_for_node(gltf, window_glass),
+                {"material__oh-my-home-default-glass"},
+            )
+            for root_name in ("door__door-main", "furniture__fallback-chair"):
+                descendants = mesh_descendants(gltf, nodes[root_name])
+                self.assertGreater(len(descendants), 0)
+                self.assertEqual(
+                    {name for node in descendants for name in material_names_for_node(gltf, node)},
+                    {"material__oh-my-home-default-opaque"},
+                )
 
 
 if __name__ == "__main__":
