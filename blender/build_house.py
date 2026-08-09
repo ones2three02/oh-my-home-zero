@@ -201,7 +201,7 @@ def _build_scene(house):
         door_material = (
             materials[material_id]
             if material_id is not None
-            else wall_materials[door["wallId"]]
+            else _fallback_material(materials, fallback_materials, "opaque", project_id)
         )
         _assign_material([root], door_material)
     for window in house["windows"]:

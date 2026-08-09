@@ -274,6 +274,44 @@ class BuildPipelineTests(unittest.TestCase):
             glass = nodes["window__window-main__glass"]
             self.assertEqual(material_names_for_node(gltf, glass), {"material__glass-test"})
 
+    def test_door_without_material_uses_opaque_fallback_when_wall_is_transparent(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            input_path = temporary / "house.json"
+            output_path = temporary / "output"
+            house = single_room_house()
+            house["walls"][0]["materialId"] = "glass-test"
+            house["doors"][0].pop("materialId")
+            input_path.write_text(json.dumps(house), encoding="utf-8")
+
+            result = run_blender_build(input_path, output_path, "opaque-door-fallback-test")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            gltf = read_glb_json(output_path / "house.glb")
+            nodes = {node.get("name"): node for node in gltf["nodes"]}
+
+            for suffix in ("frame-left", "frame-right", "frame-top", "panel"):
+                node = nodes[f"door__door-main__{suffix}"]
+                self.assertEqual(
+                    material_names_for_node(gltf, node),
+                    {"material__oh-my-home-default-opaque"},
+                )
+            fallback = next(
+                material
+                for material in gltf["materials"]
+                if material["name"] == "material__oh-my-home-default-opaque"
+            )
+            self.assertEqual(fallback.get("alphaMode", "OPAQUE"), "OPAQUE")
+            self.assertEqual(
+                fallback["pbrMetallicRoughness"].get("baseColorFactor", [1, 1, 1, 1])[3],
+                1,
+            )
+            self.assertEqual(
+                fallback.get("extensions", {})
+                .get("KHR_materials_transmission", {})
+                .get("transmissionFactor", 0),
+                0,
+            )
+
     def test_schema_valid_missing_material_references_use_deterministic_fallbacks(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)
