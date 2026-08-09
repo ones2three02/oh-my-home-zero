@@ -291,6 +291,17 @@ class ArchitectureGeometryTests(unittest.TestCase):
             "wall__wall-multi__header__window-b": (5.0, 6.5),
             "wall__wall-multi__right": (6.5, 8.0),
         }
+        expected_z_intervals = {
+            "wall__wall-multi__left": (0.0, 3.0),
+            "wall__wall-multi__header__door-a": (2.0, 3.0),
+            "wall__wall-multi__between__door-a__window-a": (0.0, 3.0),
+            "wall__wall-multi__sill__window-a": (0.0, 1.0),
+            "wall__wall-multi__header__window-a": (2.2, 3.0),
+            "wall__wall-multi__between__window-a__window-b": (0.0, 3.0),
+            "wall__wall-multi__sill__window-b": (0.0, 0.8),
+            "wall__wall-multi__header__window-b": (2.0, 3.0),
+            "wall__wall-multi__right": (0.0, 3.0),
+        }
 
         self.assertEqual({obj.name for obj in wall_objects}, set(expected_x_intervals))
         bounds_by_name = {obj.name: world_mesh_bounds([obj]) for obj in wall_objects}
@@ -299,6 +310,9 @@ class ArchitectureGeometryTests(unittest.TestCase):
             self.assertAlmostEqual(mesh_span(object_, "x"), expected_end - expected_start, places=6)
             self.assertAlmostEqual(bounds_by_name[object_.name][0], expected_start, places=6)
             self.assertAlmostEqual(bounds_by_name[object_.name][1], expected_end, places=6)
+            expected_bottom, expected_top = expected_z_intervals[object_.name]
+            self.assertAlmostEqual(bounds_by_name[object_.name][4], expected_bottom, places=6)
+            self.assertAlmostEqual(bounds_by_name[object_.name][5], expected_top, places=6)
         bounds = list(bounds_by_name.values())
         for index, first in enumerate(bounds):
             for second in bounds[index + 1 :]:
