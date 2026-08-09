@@ -18,7 +18,6 @@ export class SceneManager {
 
     // 2. Camera
     this.camera = new THREE.PerspectiveCamera(40, this.width / this.height, 0.1, 100);
-    this.setCameraView('axonometric');
 
     // 3. Renderer
     this.renderer = new THREE.WebGLRenderer({
@@ -43,6 +42,7 @@ export class SceneManager {
     this.controls.minDistance = 2;
     this.controls.maxDistance = 35;
     this.controls.target.set(0, 0.8, 0);
+    this.setCameraView('axonometric');
 
     // 5. Lighting Setup
     this.setupLighting();
@@ -107,38 +107,50 @@ export class SceneManager {
   }
 
   setCameraView(viewType, roomPos = null) {
-    const duration = 1000;
-    const startTime = performance.now();
+    const normalizedView = viewType === '3d' ? 'axonometric' : viewType;
+    if (this.viewObject && (normalizedView === 'axonometric' || normalizedView === '2d')) {
+      return this.fitToObject(this.viewObject, normalizedView);
+    }
 
-    const startPos = this.camera.position.clone();
-    const startTarget = this.controls ? this.controls.target.clone() : new THREE.Vector3(0, 0, 0);
+    const endPosition = new THREE.Vector3();
+    const endTarget = new THREE.Vector3(0, 0.8, 0);
 
-    let endPos = new THREE.Vector3();
-    let endTarget = new THREE.Vector3(0, 0.8, 0);
-
-    if (viewType === 'axonometric') {
-      endPos.set(13, 14, 13);
+    if (normalizedView === 'axonometric') {
+      endPosition.set(13, 14, 13);
       endTarget.set(0, 0.8, 0);
-    } else if (viewType === '2d') {
-      endPos.set(0, 18, 0.001);
+    } else if (normalizedView === '2d') {
+      endPosition.set(0, 18, 0.001);
       endTarget.set(0, 0, 0);
-    } else if (viewType === 'first_person' || roomPos) {
+    } else if (normalizedView === 'first_person' || roomPos) {
       if (roomPos) {
         endTarget.copy(roomPos);
-        endPos.set(roomPos.x + 3, roomPos.y + 4, roomPos.z + 4);
+        endPosition.set(roomPos.x + 3, roomPos.y + 4, roomPos.z + 4);
       } else {
         endTarget.set(0.5, 1.2, 1.5);
-        endPos.set(4, 3, 5);
+        endPosition.set(4, 3, 5);
       }
     }
 
+    this.animateCameraTo(endPosition, endTarget);
+    return true;
+  }
+
+  animateCameraTo(position, target, duration = 1000) {
+    const animationToken = (this.cameraAnimationToken ?? 0) + 1;
+    this.cameraAnimationToken = animationToken;
+    const startTime = performance.now();
+    const startPosition = this.camera.position.clone();
+    const startTarget = this.controls.target.clone();
+
     const animateCamera = (now) => {
+      if (this.cameraAnimationToken !== animationToken) return;
+
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / duration, 1);
       const ease = 1 - Math.pow(1 - progress, 3);
 
-      this.camera.position.lerpVectors(startPos, endPos, ease);
-      this.controls.target.lerpVectors(startTarget, endTarget, ease);
+      this.camera.position.lerpVectors(startPosition, position, ease);
+      this.controls.target.lerpVectors(startTarget, target, ease);
       this.controls.update();
 
       if (progress < 1) {
@@ -147,6 +159,35 @@ export class SceneManager {
     };
 
     requestAnimationFrame(animateCamera);
+  }
+
+  fitToObject(object, viewType = 'axonometric') {
+    object.updateWorldMatrix?.(true, true);
+    const bounds = new THREE.Box3().setFromObject(object, true);
+    if (bounds.isEmpty()) return false;
+
+    const center = bounds.getCenter(new THREE.Vector3());
+    const size = bounds.getSize(new THREE.Vector3());
+    const radius = size.length() / 2;
+    const verticalFov = THREE.MathUtils.degToRad(this.camera.fov);
+    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * this.camera.aspect);
+    const limitingFov = Math.min(verticalFov, horizontalFov);
+    const distance = Math.max(radius / Math.sin(limitingFov / 2) * 1.15, 1);
+    const maxDimension = Math.max(size.x, size.y, size.z);
+
+    const normalizedView = viewType === '3d' ? 'axonometric' : viewType;
+    const position = normalizedView === '2d'
+      ? new THREE.Vector3(center.x, center.y + distance, center.z + 0.001)
+      : center.clone().addScaledVector(new THREE.Vector3(1, 1, 1).normalize(), distance);
+
+    this.camera.near = Math.max(distance - radius * 2, maxDimension * 0.001, 0.01);
+    this.camera.far = Math.max(distance + radius * 4, this.camera.near + maxDimension * 4);
+    this.camera.updateProjectionMatrix();
+    this.controls.minDistance = Math.max(maxDimension * 0.02, 0.1);
+    this.controls.maxDistance = Math.max(distance * 3, maxDimension * 4);
+    this.viewObject = object;
+    this.animateCameraTo(position, center);
+    return true;
   }
 
   addAnimCallback(fn) {
