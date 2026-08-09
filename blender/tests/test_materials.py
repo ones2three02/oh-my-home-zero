@@ -140,6 +140,56 @@ class MaterialBuilderTests(unittest.TestCase):
 
             self.assertEqual(len(bpy.data.images), image_count_before)
 
+    def test_windows_root_only_texture_path_is_lexically_rejected_before_image_load(self):
+        with tempfile.TemporaryDirectory(prefix="material-test-", dir=EXAMPLES_ROOT) as project_dir:
+            project_path = Path(project_dir)
+            assets_path = project_path / "assets"
+            assets_path.mkdir()
+            texture_reference = r"\assets\albedo.png"
+            staging_texture = assets_path / "staging.png"
+            write_png(staging_texture)
+            staging_texture.rename(assets_path / texture_reference)
+            (assets_path / "assets").mkdir()
+            write_png(assets_path / "assets" / "albedo.png")
+            image_count_before = len(bpy.data.images)
+
+            with self.assertRaisesRegex(ValueError, "absolute"):
+                build_material(
+                    {
+                        "id": "textured-windows-root",
+                        "projectId": project_path.name,
+                        "baseColor": "#FFFFFF",
+                        "baseColorTexture": texture_reference,
+                    }
+                )
+
+            self.assertEqual(len(bpy.data.images), image_count_before)
+
+    def test_windows_drive_relative_texture_path_is_lexically_rejected_before_image_load(self):
+        with tempfile.TemporaryDirectory(prefix="material-test-", dir=EXAMPLES_ROOT) as project_dir:
+            project_path = Path(project_dir)
+            assets_path = project_path / "assets"
+            assets_path.mkdir()
+            texture_reference = r"C:assets\albedo.png"
+            staging_texture = assets_path / "staging.png"
+            write_png(staging_texture)
+            staging_texture.rename(assets_path / texture_reference)
+            (assets_path / "C:assets").mkdir()
+            write_png(assets_path / "C:assets" / "albedo.png")
+            image_count_before = len(bpy.data.images)
+
+            with self.assertRaisesRegex(ValueError, "absolute"):
+                build_material(
+                    {
+                        "id": "textured-windows-drive",
+                        "projectId": project_path.name,
+                        "baseColor": "#FFFFFF",
+                        "baseColorTexture": texture_reference,
+                    }
+                )
+
+            self.assertEqual(len(bpy.data.images), image_count_before)
+
     def test_parent_component_resolving_inside_assets_is_lexically_rejected_before_image_load(self):
         with tempfile.TemporaryDirectory(prefix="material-test-", dir=EXAMPLES_ROOT) as project_dir:
             project_path = Path(project_dir)

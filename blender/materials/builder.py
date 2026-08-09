@@ -33,8 +33,8 @@ def _within(path, directory):
 def _lexical_texture_path(texture_reference):
     posix_path = PurePosixPath(texture_reference)
     windows_path = PureWindowsPath(texture_reference)
-    if posix_path.is_absolute() or windows_path.is_absolute():
-        raise ValueError("baseColorTexture absolute paths are not allowed")
+    if posix_path.is_absolute() or windows_path.drive or windows_path.root or windows_path.anchor:
+        raise ValueError("baseColorTexture absolute, rooted, or drive-qualified paths are not allowed")
     if ".." in posix_path.parts or ".." in windows_path.parts:
         raise ValueError("baseColorTexture parent path components are not allowed")
     return Path(texture_reference)
