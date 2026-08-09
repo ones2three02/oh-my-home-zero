@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -50,6 +50,16 @@ describe('ProjectStore', () => {
     expect(projectDirectory).toBe(join(root, 'house-128'));
   });
 
+  it('rejects a project directory symlink instead of writing through it outside the projects root', async () => {
+    const root = await createProjectsRoot();
+    const outsideDirectory = await createProjectsRoot();
+    const store = new ProjectStore(root);
+    await symlink(outsideDirectory, store.resolveProjectDir('safe-project'), 'dir');
+
+    await expect(store.writeHouseAtomic('safe-project', validHouse())).rejects.toThrow(/symlink|project/i);
+    await expect(access(join(outsideDirectory, 'house.json'))).rejects.toThrow();
+  });
+
   it('leaves the previously successful house bytes unchanged when validation fails', async () => {
     const root = await createProjectsRoot();
     const store = new ProjectStore(root);
@@ -73,5 +83,20 @@ describe('ProjectStore', () => {
     await store.writeHouseAtomic('safe-project', house);
 
     await expect(store.readHouse('safe-project')).resolves.toEqual(house);
+  });
+
+  it('persists the snapshot that was validated before the first await', async () => {
+    const root = await createProjectsRoot();
+    const store = new ProjectStore(root);
+    await mkdir(store.resolveProjectDir('safe-project'), { recursive: true });
+    const house = validHouse();
+
+    const write = store.writeHouseAtomic('safe-project', house);
+    house.project.name = 'Mutated after write started';
+    await write;
+
+    await expect(store.readHouse('safe-project')).resolves.toEqual(expect.objectContaining({
+      project: expect.objectContaining({ name: 'Safe project' })
+    }));
   });
 });

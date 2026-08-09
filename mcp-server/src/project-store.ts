@@ -1,4 +1,4 @@
-import { open, mkdir, readFile, rename, rm } from 'node:fs/promises';
+import { lstat, mkdir, open, readFile, realpath, rename, rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join, resolve, relative, sep } from 'node:path';
 
@@ -26,6 +26,9 @@ const validateForPersistence = (value: unknown): HouseDocument => {
   return house;
 };
 
+const isNotFound = (error: unknown): boolean =>
+  (error as NodeJS.ErrnoException).code === 'ENOENT';
+
 export class ProjectStore {
   private readonly normalizedProjectsRoot: string;
 
@@ -46,7 +49,8 @@ export class ProjectStore {
   }
 
   async readHouse(projectId: string): Promise<HouseDocument> {
-    const housePath = join(this.resolveProjectDir(projectId), 'house.json');
+    const projectDir = await this.resolveSafeProjectDir(projectId, false);
+    const housePath = join(projectDir, 'house.json');
     let parsed: unknown;
     try {
       parsed = JSON.parse(await readFile(housePath, 'utf8')) as unknown;
@@ -60,16 +64,17 @@ export class ProjectStore {
   }
 
   async writeHouseAtomic(projectId: string, house: HouseDocument): Promise<void> {
-    const validatedHouse = validateForPersistence(house);
-    const projectDir = this.resolveProjectDir(projectId);
-    await mkdir(projectDir, { recursive: true });
+    const snapshot = structuredClone(house);
+    const validatedHouse = validateForPersistence(snapshot);
+    const serializedHouse = `${JSON.stringify(validatedHouse, null, 2)}\n`;
+    const projectDir = await this.resolveSafeProjectDir(projectId, true);
     const housePath = join(projectDir, 'house.json');
     const temporaryPath = join(projectDir, `house.json.tmp-${randomUUID()}`);
 
     try {
       const file = await open(temporaryPath, 'w', 0o600);
       try {
-        await file.writeFile(`${JSON.stringify(validatedHouse, null, 2)}\n`, 'utf8');
+        await file.writeFile(serializedHouse, 'utf8');
         await file.sync();
       } finally {
         await file.close();
@@ -85,5 +90,53 @@ export class ProjectStore {
       await rm(temporaryPath, { force: true });
       throw error;
     }
+  }
+
+  private async resolveSafeProjectDir(projectId: string, createIfMissing: boolean): Promise<string> {
+    this.resolveProjectDir(projectId);
+    const projectsRoot = await this.resolveSafeProjectsRoot(createIfMissing);
+    const projectDir = join(projectsRoot, projectId);
+
+    let projectStats;
+    try {
+      projectStats = await lstat(projectDir);
+    } catch (error) {
+      if (!createIfMissing || !isNotFound(error)) {
+        throw error;
+      }
+      await mkdir(projectDir);
+      projectStats = await lstat(projectDir);
+    }
+    if (projectStats.isSymbolicLink() || !projectStats.isDirectory()) {
+      throw new Error('project directory must be a real directory inside the projects root');
+    }
+
+    const realProjectDir = await realpath(projectDir);
+    const projectRelativePath = relative(projectsRoot, realProjectDir);
+    if (
+      projectRelativePath === '' ||
+      projectRelativePath === '..' ||
+      projectRelativePath.startsWith(`..${sep}`)
+    ) {
+      throw new Error('project directory resolves outside the projects root');
+    }
+    return realProjectDir;
+  }
+
+  private async resolveSafeProjectsRoot(createIfMissing: boolean): Promise<string> {
+    let rootStats;
+    try {
+      rootStats = await lstat(this.normalizedProjectsRoot);
+    } catch (error) {
+      if (!createIfMissing || !isNotFound(error)) {
+        throw error;
+      }
+      await mkdir(this.normalizedProjectsRoot, { recursive: true });
+      rootStats = await lstat(this.normalizedProjectsRoot);
+    }
+    if (rootStats.isSymbolicLink() || !rootStats.isDirectory()) {
+      throw new Error('projects root must be a real directory');
+    }
+    return realpath(this.normalizedProjectsRoot);
   }
 }
