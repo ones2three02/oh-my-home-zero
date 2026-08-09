@@ -43,6 +43,26 @@ function makeHouse() {
   return { gltfScene, houseRoot };
 }
 
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+function makeSingleEntityHouse({ entityId, roomId, rootX }) {
+  const gltfScene = new THREE.Group();
+  const houseRoot = new THREE.Group();
+  houseRoot.name = 'HouseRoot';
+  houseRoot.position.x = rootX;
+  houseRoot.add(makeEntity({ entityId, roomId }));
+  gltfScene.add(houseRoot);
+  return { gltfScene, houseRoot };
+}
+
 describe('HouseLoader', () => {
   test('indexes nested HouseRoot metadata and computes room world bounds', async () => {
     const targetScene = new THREE.Scene();
@@ -93,6 +113,47 @@ describe('HouseLoader', () => {
     expect(loader.getEntity('desk-office')).toBe(secondRoot.children[0]);
     expect(loader.getRoomObjects('living')).toEqual([]);
     expect(loader.getRoomObjects('office')).toEqual([secondRoot.children[0]]);
+  });
+
+  test('keeps the latest request published when an earlier load finishes last', async () => {
+    const targetScene = new THREE.Scene();
+    const firstDeferred = deferred();
+    const secondDeferred = deferred();
+    const first = makeSingleEntityHouse({
+      entityId: 'sofa-stale',
+      roomId: 'living',
+      rootX: 10
+    });
+    const second = makeSingleEntityHouse({
+      entityId: 'desk-current',
+      roomId: 'office',
+      rootX: 50
+    });
+    const loader = new HouseLoader(targetScene, {
+      loadAsync: vi.fn()
+        .mockReturnValueOnce(firstDeferred.promise)
+        .mockReturnValueOnce(secondDeferred.promise)
+    });
+
+    const firstLoad = loader.load('/first.glb');
+    const secondLoad = loader.load('/second.glb');
+    secondDeferred.resolve(makeGltf(second.gltfScene));
+
+    expect(await secondLoad).toBe(second.houseRoot);
+
+    firstDeferred.resolve(makeGltf(first.gltfScene));
+    expect(await firstLoad).toBe(second.houseRoot);
+
+    expect(targetScene.children).toEqual([second.houseRoot]);
+    expect(loader.root).toBe(second.houseRoot);
+    expect(loader.getEntity('desk-current')).toBe(second.houseRoot.children[0]);
+    expect(loader.getEntity('sofa-stale')).toBeUndefined();
+    expect(loader.getRoomObjects('office')).toEqual([second.houseRoot.children[0]]);
+    expect(loader.getRoomObjects('living')).toEqual([]);
+    expect(loader.getModelBounds().min.toArray()).toEqual([49, -1, -1]);
+    expect(loader.getModelBounds().max.toArray()).toEqual([51, 1, 1]);
+    expect(second.houseRoot.userData.loaded).toBe(true);
+    expect(first.houseRoot.userData.loaded).not.toBe(true);
   });
 
   test.each([

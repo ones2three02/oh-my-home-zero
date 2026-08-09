@@ -9,10 +9,21 @@ export class HouseLoader {
     this.entityObjects = new Map();
     this.roomObjects = new Map();
     this.modelBounds = new THREE.Box3();
+    this.loadGeneration = 0;
   }
 
   async load(url) {
-    const gltf = await this.gltfLoader.loadAsync(url);
+    const generation = ++this.loadGeneration;
+    let gltf;
+    try {
+      gltf = await this.gltfLoader.loadAsync(url);
+    } catch (error) {
+      if (generation !== this.loadGeneration) return this.root;
+      throw error;
+    }
+
+    if (generation !== this.loadGeneration) return this.root;
+
     if (!gltf?.scene) {
       throw new Error('House GLB does not contain a scene');
     }
