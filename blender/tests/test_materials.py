@@ -26,7 +26,7 @@ class MaterialBuilderTests(unittest.TestCase):
         for image in list(bpy.data.images):
             bpy.data.images.remove(image)
 
-    def test_marble_uses_blender_45_principled_values_and_stable_id_cache(self):
+    def test_same_id_and_rendering_reuses_material_when_only_display_name_changes(self):
         config = {
             "id": "marble-light",
             "name": "Light Marble",
@@ -50,6 +50,30 @@ class MaterialBuilderTests(unittest.TestCase):
             self.assertAlmostEqual(actual, expected)
         self.assertAlmostEqual(principled.inputs["Roughness"].default_value, 0.28)
         self.assertAlmostEqual(principled.inputs["Metallic"].default_value, 0.0)
+
+    def test_same_id_with_different_rendering_config_is_rejected(self):
+        config = {
+            "id": "conflicting-marble",
+            "baseColor": "#E8E3D9",
+            "roughness": 0.28,
+            "metalness": 0,
+            "opacity": 1,
+            "transmission": 0,
+        }
+        original = build_material(config)
+
+        with self.assertRaisesRegex(ValueError, "rendering config"):
+            build_material({**config, "roughness": 0.9})
+
+        self.assertIs(bpy.data.materials["material__conflicting-marble"], original)
+
+    def test_foreign_same_name_material_is_not_treated_as_builder_cache(self):
+        foreign = bpy.data.materials.new("material__foreign-name")
+
+        with self.assertRaisesRegex(ValueError, "not owned"):
+            build_material({"id": "foreign-name", "baseColor": "#FFFFFF"})
+
+        self.assertIs(bpy.data.materials["material__foreign-name"], foreign)
 
     def test_glass_uses_transmission_weight_and_blended_alpha(self):
         material = build_material(
@@ -95,6 +119,49 @@ class MaterialBuilderTests(unittest.TestCase):
             self.assertEqual(Path(texture_node.image.filepath).resolve(), texture_path.resolve())
             self.assertTrue(principled.inputs["Base Color"].is_linked)
 
+    def test_absolute_texture_path_inside_assets_is_lexically_rejected_before_image_load(self):
+        with tempfile.TemporaryDirectory(prefix="material-test-", dir=EXAMPLES_ROOT) as project_dir:
+            project_path = Path(project_dir)
+            assets_path = project_path / "assets"
+            assets_path.mkdir()
+            texture_path = assets_path / "albedo.png"
+            write_png(texture_path)
+            image_count_before = len(bpy.data.images)
+
+            with self.assertRaisesRegex(ValueError, "absolute"):
+                build_material(
+                    {
+                        "id": "textured-absolute-inside",
+                        "projectId": project_path.name,
+                        "baseColor": "#FFFFFF",
+                        "baseColorTexture": str(texture_path),
+                    }
+                )
+
+            self.assertEqual(len(bpy.data.images), image_count_before)
+
+    def test_parent_component_resolving_inside_assets_is_lexically_rejected_before_image_load(self):
+        with tempfile.TemporaryDirectory(prefix="material-test-", dir=EXAMPLES_ROOT) as project_dir:
+            project_path = Path(project_dir)
+            assets_path = project_path / "assets"
+            assets_path.mkdir()
+            (assets_path / "nested").mkdir()
+            texture_path = assets_path / "albedo.png"
+            write_png(texture_path)
+            image_count_before = len(bpy.data.images)
+
+            with self.assertRaisesRegex(ValueError, "parent"):
+                build_material(
+                    {
+                        "id": "textured-normalized-parent",
+                        "projectId": project_path.name,
+                        "baseColor": "#FFFFFF",
+                        "baseColorTexture": "nested/../albedo.png",
+                    }
+                )
+
+            self.assertEqual(len(bpy.data.images), image_count_before)
+
     def test_parent_traversal_is_rejected_before_image_load(self):
         with tempfile.TemporaryDirectory(prefix="material-test-", dir=EXAMPLES_ROOT) as project_dir:
             project_path = Path(project_dir)
@@ -104,7 +171,7 @@ class MaterialBuilderTests(unittest.TestCase):
             write_png(outside_texture)
             image_count_before = len(bpy.data.images)
 
-            with self.assertRaisesRegex(ValueError, "assets"):
+            with self.assertRaisesRegex(ValueError, "parent"):
                 build_material(
                     {
                         "id": "textured-parent-escape",
@@ -149,7 +216,7 @@ class MaterialBuilderTests(unittest.TestCase):
             write_png(outside_texture)
             image_count_before = len(bpy.data.images)
 
-            with self.assertRaisesRegex(ValueError, "assets"):
+            with self.assertRaisesRegex(ValueError, "parent"):
                 build_material(
                     {
                         "id": "cached-path-boundary",
