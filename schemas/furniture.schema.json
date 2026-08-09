@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oh-my-home.local/schemas/furniture.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "catalogId", "roomId", "position", "rotationY", "scale"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "catalogId": { "type": "string", "minLength": 1 },
+    "roomId": { "type": "string", "minLength": 1 },
+    "position": { "$ref": "#/$defs/vector3" },
+    "rotationY": { "type": "number" },
+    "scale": { "$ref": "#/$defs/positiveVector3" },
+    "materialId": { "type": "string", "minLength": 1 },
+    "dimensions": { "$ref": "#/$defs/positiveVector3" }
+  },
+  "$defs": {
+    "vector3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    },
+    "positiveVector3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number", "exclusiveMinimum": 0 },
+        "y": { "type": "number", "exclusiveMinimum": 0 },
+        "z": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    }
+  }
+}

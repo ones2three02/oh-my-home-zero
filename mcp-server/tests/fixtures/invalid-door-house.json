@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": {
+    "id": "single-room",
+    "name": "Single room",
+    "expectedArea": 16
+  },
+  "units": "meters",
+  "coordinateSystem": "Y_UP_RIGHT_HANDED",
+  "defaults": {
+    "wallHeight": 2.8,
+    "wallThickness": 0.2,
+    "doorHeight": 2.1
+  },
+  "materials": [],
+  "rooms": [],
+  "walls": [],
+  "doors": [
+    {
+      "id": "door-1",
+      "offset": 0.5,
+      "width": 0.9,
+      "height": 2.1,
+      "hinge": "left",
+      "swingDegrees": 90
+    }
+  ],
+  "windows": [],
+  "furniture": []
+}

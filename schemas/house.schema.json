@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oh-my-home.local/schemas/house.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "project", "units", "coordinateSystem", "defaults", "materials", "rooms", "walls", "doors", "windows", "furniture"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "project": { "$ref": "#/$defs/project" },
+    "units": { "const": "meters" },
+    "coordinateSystem": { "const": "Y_UP_RIGHT_HANDED" },
+    "defaults": { "$ref": "#/$defs/defaults" },
+    "materials": {
+      "type": "array",
+      "items": { "$ref": "https://oh-my-home.local/schemas/material.schema.json" }
+    },
+    "rooms": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/room" }
+    },
+    "walls": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/wall" }
+    },
+    "doors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/door" }
+    },
+    "windows": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/window" }
+    },
+    "furniture": {
+      "type": "array",
+      "items": { "$ref": "https://oh-my-home.local/schemas/furniture.schema.json" }
+    }
+  },
+  "$defs": {
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "expectedArea"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "expectedArea": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wallHeight", "wallThickness", "doorHeight"],
+      "properties": {
+        "wallHeight": { "type": "number", "exclusiveMinimum": 0 },
+        "wallThickness": { "type": "number", "exclusiveMinimum": 0 },
+        "doorHeight": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "point2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    },
+    "room": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "purpose", "floorMaterialId", "polygon"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "purpose": { "type": "string", "minLength": 1 },
+        "floorMaterialId": { "type": "string", "minLength": 1 },
+        "polygon": {
+          "type": "array",
+          "minItems": 3,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/point2" }
+        }
+      }
+    },
+    "wall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "start", "end", "thickness", "height", "exterior"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "start": { "$ref": "#/$defs/point2" },
+        "end": { "$ref": "#/$defs/point2" },
+        "thickness": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "exterior": { "type": "boolean" },
+        "materialId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "door": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "wallId", "offset", "width", "height", "hinge", "swingDegrees"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "wallId": { "type": "string", "minLength": 1 },
+        "offset": { "type": "number", "minimum": 0 },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "hinge": { "enum": ["left", "right"] },
+        "swingDegrees": { "type": "number" },
+        "materialId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "wallId", "offset", "width", "height", "sillHeight"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "wallId": { "type": "string", "minLength": 1 },
+        "offset": { "type": "number", "minimum": 0 },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "sillHeight": { "type": "number", "minimum": 0 },
+        "glassMaterialId": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

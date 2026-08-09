@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oh-my-home.local/schemas/material.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "baseColor", "roughness", "metalness", "opacity", "transmission"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "baseColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "roughness": { "type": "number", "minimum": 0, "maximum": 1 },
+    "metalness": { "type": "number", "minimum": 0, "maximum": 1 },
+    "opacity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "transmission": { "type": "number", "minimum": 0, "maximum": 1 },
+    "baseColorTexture": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![\\\\/])(?![A-Za-z]:[\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)).+$"
+    }
+  }
+}
