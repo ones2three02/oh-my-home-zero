@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto';
-import { lstat, readFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { open } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const MAX_GLB_BYTES = 20 * 1024 * 1024;
 export const MAX_TRIANGLES = 150_000;
+export const MAX_PREVIEW_BYTES = 20 * 1024 * 1024;
+export const MAX_MANIFEST_BYTES = 1024 * 1024;
+export const MAX_BLENDER_LOG_BYTES = 5 * 1024 * 1024;
 
 export interface ArtifactValidationIssue {
   code: 'EXPORT_INVALID';
@@ -24,6 +28,18 @@ interface BuildManifest {
   hashes?: Record<string, unknown>;
 }
 
+export interface ValidatedBuildArtifactBytes {
+  houseGlb: Buffer;
+  previewPng: Buffer;
+  manifestJson: Buffer;
+  blenderLog: Buffer;
+}
+
+export interface BuildArtifactValidationResult {
+  issues: ArtifactValidationIssue[];
+  artifacts?: ValidatedBuildArtifactBytes;
+}
+
 const issue = (path: string, message: string): ArtifactValidationIssue => ({
   code: 'EXPORT_INVALID',
   path,
@@ -36,27 +52,29 @@ export async function validateBuildArtifacts(
   outputDir: string,
   context: ArtifactValidationContext
 ): Promise<ArtifactValidationIssue[]> {
+  return (await readValidatedBuildArtifacts(outputDir, context)).issues;
+}
+
+export async function readValidatedBuildArtifacts(
+  outputDir: string,
+  context: ArtifactValidationContext
+): Promise<BuildArtifactValidationResult> {
   const issues: ArtifactValidationIssue[] = [];
-  const glbPath = join(outputDir, 'house.glb');
-  const previewPath = join(outputDir, 'preview.png');
-  const manifestPath = join(outputDir, 'manifest.json');
-
-  let glb: Buffer | undefined;
-  let preview: Buffer | undefined;
+  const glb = await readRegularFileNoFollow(outputDir, 'house.glb', MAX_GLB_BYTES, issues);
+  const preview = await readRegularFileNoFollow(outputDir, 'preview.png', MAX_PREVIEW_BYTES, issues);
+  const manifestBytes = await readRegularFileNoFollow(
+    outputDir,
+    'manifest.json',
+    MAX_MANIFEST_BYTES,
+    issues
+  );
+  const blenderLog = await readRegularFileNoFollow(
+    outputDir,
+    'blender.log',
+    MAX_BLENDER_LOG_BYTES,
+    issues
+  );
   let manifest: BuildManifest | undefined;
-
-  try {
-    const glbStats = await lstat(glbPath);
-    if (glbStats.isSymbolicLink() || !glbStats.isFile()) {
-      issues.push(issue('house.glb', 'GLB artifact must be a regular file'));
-    } else if (glbStats.size > MAX_GLB_BYTES) {
-      issues.push(issue('house.glb', 'GLB artifact exceeds the 20 MB limit'));
-    } else {
-      glb = await readFile(glbPath);
-    }
-  } catch {
-    issues.push(issue('house.glb', 'GLB artifact is missing or unreadable'));
-  }
 
   if (glb) {
     if (glb.length < 12) {
@@ -74,31 +92,17 @@ export async function validateBuildArtifacts(
     }
   }
 
-  try {
-    const previewStats = await lstat(previewPath);
-    if (previewStats.isSymbolicLink() || !previewStats.isFile()) {
-      issues.push(issue('preview.png', 'preview artifact must be a regular file'));
-    } else {
-      preview = await readFile(previewPath);
-    }
-  } catch {
-    issues.push(issue('preview.png', 'preview artifact is missing or unreadable'));
-  }
-
-  try {
-    const manifestStats = await lstat(manifestPath);
-    if (manifestStats.isSymbolicLink() || !manifestStats.isFile()) {
-      issues.push(issue('manifest.json', 'manifest artifact must be a regular file'));
-    } else {
-      const parsed = JSON.parse(await readFile(manifestPath, 'utf8')) as unknown;
+  if (manifestBytes) {
+    try {
+      const parsed = JSON.parse(manifestBytes.toString('utf8')) as unknown;
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         issues.push(issue('manifest.json', 'manifest must contain a JSON object'));
       } else {
         manifest = parsed as BuildManifest;
       }
+    } catch {
+      issues.push(issue('manifest.json', 'manifest contains invalid JSON'));
     }
-  } catch {
-    issues.push(issue('manifest.json', 'manifest is missing or invalid JSON'));
   }
 
   if (manifest) {
@@ -123,5 +127,54 @@ export async function validateBuildArtifacts(
     }
   }
 
-  return issues;
+  if (issues.length > 0 || !glb || !preview || !manifestBytes || !blenderLog) {
+    return { issues };
+  }
+  return {
+    issues,
+    artifacts: {
+      houseGlb: glb,
+      previewPng: preview,
+      manifestJson: manifestBytes,
+      blenderLog
+    }
+  };
+}
+
+async function readRegularFileNoFollow(
+  outputDir: string,
+  filename: string,
+  maximumBytes: number,
+  issues: ArtifactValidationIssue[]
+): Promise<Buffer | undefined> {
+  let file;
+  try {
+    file = await open(join(outputDir, filename), constants.O_RDONLY | constants.O_NOFOLLOW);
+  } catch {
+    issues.push(issue(filename, `${filename} is missing, unreadable, or a symlink`));
+    return undefined;
+  }
+  try {
+    const before = await file.stat();
+    if (!before.isFile()) {
+      issues.push(issue(filename, `${filename} must be a regular file`));
+      return undefined;
+    }
+    if (before.size > maximumBytes) {
+      issues.push(issue(filename, `${filename} exceeds its size limit`));
+      return undefined;
+    }
+    const bytes = await file.readFile();
+    const after = await file.stat();
+    if (before.size !== bytes.length || after.size !== bytes.length) {
+      issues.push(issue(filename, `${filename} changed while it was being validated`));
+      return undefined;
+    }
+    return bytes;
+  } catch {
+    issues.push(issue(filename, `${filename} could not be read from its validated file descriptor`));
+    return undefined;
+  } finally {
+    await file.close();
+  }
 }

@@ -20,6 +20,14 @@ const expectedTools = [
   'add_material', 'add_furniture', 'export_glb', 'render_preview',
   'validate_house', 'build_house', 'get_build_status'
 ];
+const entityKeysByTool = {
+  create_room: 'room',
+  create_wall: 'wall',
+  create_door: 'door',
+  create_window: 'window',
+  add_material: 'material',
+  add_furniture: 'furniture'
+} as const;
 
 const connected: Array<{ client: Client; server: McpServer }> = [];
 
@@ -74,6 +82,52 @@ describe('MCP tool registry', () => {
     const listed = await fixture.client.listTools();
 
     expect(listed.tools.map((tool) => tool.name)).toEqual(expectedTools);
+  });
+
+  it('publishes strict valid input branches in listTools while retaining structured fallback handling', async () => {
+    const fixture = await toolFixture();
+
+    const listed = await fixture.client.listTools();
+    const createRoom = listed.tools.find((tool) => tool.name === 'create_room');
+    const buildHouse = listed.tools.find((tool) => tool.name === 'build_house');
+    const roomBranch = findRequiredSchemaBranch(createRoom?.inputSchema, ['projectId', 'room']);
+    const buildBranch = findRequiredSchemaBranch(buildHouse?.inputSchema, ['projectId']);
+
+    for (const tool of listed.tools) {
+      const entityKey = entityKeysByTool[tool.name as keyof typeof entityKeysByTool];
+      const required = entityKey ? ['projectId', entityKey] : ['projectId'];
+      const validBranch = findRequiredSchemaBranch(tool.inputSchema, required);
+      expect(validBranch, `${tool.name} must publish its strict valid schema`).toMatchObject({
+        additionalProperties: false,
+        properties: { projectId: { type: 'string' } }
+      });
+      if (entityKey) {
+        expect(validBranch?.properties).toMatchObject({
+          [entityKey]: {
+            type: 'object',
+            additionalProperties: false,
+            required: expect.any(Array),
+            properties: expect.any(Object)
+          }
+        });
+      }
+    }
+
+    expect(roomBranch).toMatchObject({
+      additionalProperties: false,
+      properties: {
+        projectId: { type: 'string' },
+        room: {
+          type: 'object',
+          additionalProperties: false,
+          required: expect.arrayContaining(['id', 'name', 'purpose', 'floorMaterialId', 'polygon'])
+        }
+      }
+    });
+    expect(buildBranch).toMatchObject({
+      additionalProperties: false,
+      properties: { projectId: { type: 'string' } }
+    });
   });
 
   it('maps duplicate entity IDs to REFERENCE_INVALID with the stable structured result', async () => {
@@ -184,3 +238,26 @@ describe('MCP tool registry', () => {
     expect(fixture.getBlenderLaunches()).toBe(0);
   });
 });
+
+function findRequiredSchemaBranch(value: unknown, required: string[]): Record<string, unknown> | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const candidate = value as Record<string, unknown>;
+  if (
+    Array.isArray(candidate.required) &&
+    required.every((key) => (candidate.required as unknown[]).includes(key))
+  ) {
+    return candidate;
+  }
+  for (const nested of Object.values(candidate)) {
+    if (Array.isArray(nested)) {
+      for (const entry of nested) {
+        const found = findRequiredSchemaBranch(entry, required);
+        if (found) return found;
+      }
+    } else {
+      const found = findRequiredSchemaBranch(nested, required);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}

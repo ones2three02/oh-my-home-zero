@@ -32,6 +32,7 @@ async function artifactFixture() {
   await writeFile(join(outputDir, 'house.glb'), glb);
   await writeFile(join(outputDir, 'preview.png'), preview);
   await writeFile(join(outputDir, 'manifest.json'), JSON.stringify(manifest));
+  await writeFile(join(outputDir, 'blender.log'), 'build complete\n');
   return { outputDir, glb, preview, manifest };
 }
 
@@ -133,6 +134,27 @@ describe('validateBuildArtifacts', () => {
 
     await expect(validate(fixture.outputDir)).resolves.toEqual(
       expect.arrayContaining([expect.objectContaining({ code: 'EXPORT_INVALID', path: 'house.glb' })])
+    );
+  });
+
+  it('returns EXPORT_INVALID when blender.log is missing', async () => {
+    const fixture = await artifactFixture();
+    await rm(join(fixture.outputDir, 'blender.log'));
+
+    await expect(validate(fixture.outputDir)).resolves.toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: 'EXPORT_INVALID', path: 'blender.log' })])
+    );
+  });
+
+  it('returns EXPORT_INVALID when blender.log is a symlink', async () => {
+    const fixture = await artifactFixture();
+    const outsidePath = join(await mkdtemp(join(tmpdir(), 'oh-my-home-outside-log-')), 'blender.log');
+    await writeFile(outsidePath, 'outside log\n');
+    await rm(join(fixture.outputDir, 'blender.log'));
+    await symlink(outsidePath, join(fixture.outputDir, 'blender.log'));
+
+    await expect(validate(fixture.outputDir)).resolves.toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: 'EXPORT_INVALID', path: 'blender.log' })])
     );
   });
 });

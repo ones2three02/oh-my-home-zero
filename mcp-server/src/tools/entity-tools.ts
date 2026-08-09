@@ -62,6 +62,20 @@ export const toolResponse = (
   ...(structuredContent.ok ? {} : { isError: true })
 });
 
+export const withStructuredFallback = <Shape extends z.ZodRawShape>(
+  validSchema: z.ZodObject<Shape>
+) => {
+  const runtimeParser = z.union([validSchema, z.object({}).passthrough()]);
+  // MCP SDK 1.29 uses one Zod value for both public JSON Schema and runtime parsing.
+  // Keep the strict object for listTools, but let malformed objects reach our handler
+  // so it can return the required structured SCHEMA_INVALID result.
+  Object.defineProperties(validSchema, {
+    safeParse: { value: runtimeParser.safeParse.bind(runtimeParser) },
+    safeParseAsync: { value: runtimeParser.safeParseAsync.bind(runtimeParser) }
+  });
+  return validSchema;
+};
+
 const projectIdSchema = z.string().min(1).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
 const entityIdSchema = z.string().min(1);
 const finite = z.number().finite();
@@ -139,10 +153,8 @@ type EntitySchema =
   | typeof materialSchema
   | typeof furnitureSchema;
 
-const outerInput = (entityKey: string) => ({
-  projectId: z.unknown(),
-  [entityKey]: z.unknown()
-});
+const entityToolInput = (entityKey: string, schema: EntitySchema) =>
+  withStructuredFallback(z.object({ projectId: projectIdSchema, [entityKey]: schema }).strict());
 
 const structuredFailure = (
   projectId: unknown,
@@ -221,7 +233,7 @@ const handleEntity = async (
 export function registerEntityTools(server: McpServer, services: ToolServices): void {
   server.registerTool('create_room', {
     description: 'Create a validated room in a house project',
-    inputSchema: outerInput('room'),
+    inputSchema: entityToolInput('room', roomSchema),
     outputSchema: toolOutputSchema
   }, ({ projectId, room }) => handleEntity(
     projectId,
@@ -233,7 +245,7 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
 
   server.registerTool('create_wall', {
     description: 'Create a validated wall in a house project',
-    inputSchema: outerInput('wall'),
+    inputSchema: entityToolInput('wall', wallSchema),
     outputSchema: toolOutputSchema
   }, ({ projectId, wall }) => handleEntity(
     projectId,
@@ -245,7 +257,7 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
 
   server.registerTool('create_door', {
     description: 'Create a validated door on a project wall',
-    inputSchema: outerInput('door'),
+    inputSchema: entityToolInput('door', doorSchema),
     outputSchema: toolOutputSchema
   }, ({ projectId, door }) => handleEntity(
     projectId,
@@ -257,7 +269,7 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
 
   server.registerTool('create_window', {
     description: 'Create a validated window on a project wall',
-    inputSchema: outerInput('window'),
+    inputSchema: entityToolInput('window', windowSchema),
     outputSchema: toolOutputSchema
   }, ({ projectId, window }) => handleEntity(
     projectId,
@@ -269,7 +281,7 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
 
   server.registerTool('add_material', {
     description: 'Add a validated PBR material to a house project',
-    inputSchema: outerInput('material'),
+    inputSchema: entityToolInput('material', materialSchema),
     outputSchema: toolOutputSchema
   }, ({ projectId, material }) => handleEntity(
     projectId,
@@ -281,7 +293,7 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
 
   server.registerTool('add_furniture', {
     description: 'Add a validated low-poly furniture item to a room',
-    inputSchema: outerInput('furniture'),
+    inputSchema: entityToolInput('furniture', furnitureSchema),
     outputSchema: toolOutputSchema
   }, ({ projectId, furniture }) => handleEntity(
     projectId,

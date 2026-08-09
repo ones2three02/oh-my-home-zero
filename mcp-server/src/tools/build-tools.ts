@@ -7,6 +7,7 @@ import { HouseValidationError } from '../project-store.js';
 import {
   toolOutputSchema,
   toolResponse,
+  withStructuredFallback,
   type StructuredToolResult,
   type ToolError
 } from './entity-tools.js';
@@ -16,7 +17,7 @@ export interface BuildToolServices {
 }
 
 const safeProjectId = z.string().min(1).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
-const projectInputSchema = { projectId: z.unknown() };
+const projectInputSchema = withStructuredFallback(z.object({ projectId: safeProjectId }).strict());
 
 const successResult = (result: BuildResult): StructuredToolResult => ({
   ok: true,

@@ -1,11 +1,16 @@
-import { cp, mkdtemp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, mkdir, readFile, readdir, rename, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import type { BlenderRunRequest, BlenderRunResult, BlenderRunnerLike } from '../src/blender-runner.js';
+import {
+  BlenderRunError,
+  type BlenderRunRequest,
+  type BlenderRunResult,
+  type BlenderRunnerLike
+} from '../src/blender-runner.js';
 import { BuildService } from '../src/build-service.js';
 import { ProjectStore } from '../src/project-store.js';
 
@@ -102,6 +107,7 @@ describe('BuildService', () => {
     await expect(readFile(latestPath, 'utf8')).resolves.toBe('{"buildId":"previous"}\n');
     await expect(readFile(publicGlbPath, 'utf8')).resolves.toBe('previous glb');
     await expect(readFile(publicManifestPath, 'utf8')).resolves.toBe('{"buildId":"previous"}\n');
+    await expect(ownedBuildDirectories(fixture.repositoryRoot, fixture.projectId)).resolves.toEqual([]);
   });
 
   it('publishes validated artifacts and atomically records the successful build', async () => {
@@ -136,6 +142,27 @@ describe('BuildService', () => {
     ).resolves.toEqual(await readFile(join(fixture.repositoryRoot, result.artifacts[0])));
   });
 
+  it('returns only the requested artifact for export_glb and render_preview', async () => {
+    const fixture = await serviceFixture();
+    const runner: BlenderRunnerLike = {
+      async run(request) {
+        await writeValidArtifacts(request, fixture.projectId);
+        return successResult();
+      }
+    };
+    const service = new BuildService({
+      repositoryRoot: fixture.repositoryRoot,
+      projectStore: fixture.store,
+      blenderRunner: runner
+    });
+
+    const glb = await service.exportGlb(fixture.projectId);
+    const preview = await service.renderPreview(fixture.projectId);
+
+    expect(glb.artifacts).toEqual([`build/${fixture.projectId}/${glb.buildId}/house.glb`]);
+    expect(preview.artifacts).toEqual([`build/${fixture.projectId}/${preview.buildId}/preview.png`]);
+  });
+
   it('validates the project before launching Blender', async () => {
     const fixture = await serviceFixture();
     await writeFile(fixture.housePath, '{"not":"a house"}\n');
@@ -156,6 +183,160 @@ describe('BuildService', () => {
       issues: expect.arrayContaining([expect.objectContaining({ code: 'SCHEMA_INVALID' })])
     });
     expect(launches).toBe(0);
+  });
+
+  it.each([
+    ['BLENDER_FAILED', 'non-zero exit'],
+    ['BUILD_TIMEOUT', 'timeout']
+  ] as const)('cleans the UUID staging directory after %s', async (code, message) => {
+    const fixture = await serviceFixture();
+    const runner: BlenderRunnerLike = {
+      async run(request) {
+        await writeFile(join(request.outputDir, 'partial.tmp'), 'partial');
+        throw new BlenderRunError(code, message);
+      }
+    };
+    const service = new BuildService({
+      repositoryRoot: fixture.repositoryRoot,
+      projectStore: fixture.store,
+      blenderRunner: runner
+    });
+
+    await expect(service.buildHouse(fixture.projectId)).rejects.toMatchObject({ code });
+    await expect(ownedBuildDirectories(fixture.repositoryRoot, fixture.projectId)).resolves.toEqual([]);
+  });
+
+  it('passes an immutable validated snapshot to Blender when the source house changes after validation', async () => {
+    const fixture = await serviceFixture('Validated snapshot');
+    let capturedInput = '';
+    let runnerInputPath = '';
+    const runner: BlenderRunnerLike = {
+      async run(request) {
+        runnerInputPath = request.inputPath;
+        await writeFile(fixture.housePath, '{"invalid":"replacement"}\n');
+        capturedInput = await readFile(request.inputPath, 'utf8');
+        await writeValidArtifacts(request, fixture.projectId);
+        return successResult();
+      }
+    };
+    const service = new BuildService({
+      repositoryRoot: fixture.repositoryRoot,
+      projectStore: fixture.store,
+      blenderRunner: runner
+    });
+
+    await service.buildHouse(fixture.projectId);
+
+    expect(runnerInputPath).not.toBe(fixture.housePath);
+    expect(JSON.parse(capturedInput).project.name).toBe('Validated snapshot');
+  });
+
+  it.each(['after-public-installed', 'after-latest-installed'] as const)(
+    'restores previous latest and public artifacts when transaction failure is injected %s',
+    async (failurePoint) => {
+      const fixture = await serviceFixture();
+      const previous = await installPreviousPublication(fixture.repositoryRoot, fixture.projectId);
+      const runner: BlenderRunnerLike = {
+        async run(request) {
+          await writeValidArtifacts(request, fixture.projectId);
+          return successResult();
+        }
+      };
+      const service = new BuildService({
+        repositoryRoot: fixture.repositoryRoot,
+        projectStore: fixture.store,
+        blenderRunner: runner,
+        transactionCheckpoint(point) {
+          if (point === failurePoint) throw new Error(`injected ${point}`);
+        }
+      });
+
+      await expect(service.buildHouse(fixture.projectId)).rejects.toThrow(`injected ${failurePoint}`);
+      await expect(readFile(previous.latestPath, 'utf8')).resolves.toBe(previous.latestBytes);
+      await expect(readFile(previous.publicGlbPath, 'utf8')).resolves.toBe('previous glb');
+      await expect(readFile(previous.publicManifestPath, 'utf8')).resolves.toBe(previous.publicManifestBytes);
+      await expect(ownedBuildDirectories(fixture.repositoryRoot, fixture.projectId)).resolves.toEqual([]);
+    }
+  );
+
+  it('publishes the already-validated bytes even if artifact paths change before publication', async () => {
+    const fixture = await serviceFixture();
+    let outputDir = '';
+    let validatedGlb = Buffer.alloc(0);
+    const runner: BlenderRunnerLike = {
+      async run(request) {
+        outputDir = request.outputDir;
+        await writeValidArtifacts(request, fixture.projectId);
+        validatedGlb = await readFile(join(outputDir, 'house.glb'));
+        return successResult();
+      }
+    };
+    const service = new BuildService({
+      repositoryRoot: fixture.repositoryRoot,
+      projectStore: fixture.store,
+      blenderRunner: runner,
+      async transactionCheckpoint(point) {
+        if (point === 'after-artifacts-validated') {
+          await writeFile(join(outputDir, 'house.glb'), 'untrusted replacement');
+        }
+      }
+    });
+
+    await service.buildHouse(fixture.projectId);
+
+    await expect(
+      readFile(join(fixture.repositoryRoot, 'public', 'models', fixture.projectId, 'house.glb'))
+    ).resolves.toEqual(validatedGlb);
+  });
+
+  it('recovers a journal left after public and latest were installed by a crashed service', async () => {
+    const fixture = await serviceFixture();
+    const previous = await installPreviousPublication(fixture.repositoryRoot, fixture.projectId);
+    const buildId = '11111111-1111-4111-8111-111111111111';
+    const projectBuildRoot = join(fixture.repositoryRoot, 'build', fixture.projectId);
+    const modelsRoot = join(fixture.repositoryRoot, 'public', 'models');
+    const publicDir = join(modelsRoot, fixture.projectId);
+    const publicBackupName = `.${fixture.projectId}.${buildId}.backup`;
+    const latestBackupName = `latest.json.backup-${buildId}`;
+    await writeFile(join(projectBuildRoot, latestBackupName), previous.latestBytes);
+    await mkdir(join(projectBuildRoot, buildId));
+    await rename(publicDir, join(modelsRoot, publicBackupName));
+    await mkdir(publicDir);
+    await writeFile(join(publicDir, 'house.glb'), 'crashed new glb');
+    await writeFile(join(publicDir, 'manifest.json'), '{"buildId":"crashed"}\n');
+    await writeFile(previous.latestPath, JSON.stringify({
+      projectId: fixture.projectId,
+      buildId,
+      status: 'success',
+      warnings: [],
+      artifacts: []
+    }));
+    await writeFile(join(projectBuildRoot, '.publish-journal.json'), JSON.stringify({
+      version: 1,
+      projectId: fixture.projectId,
+      buildId,
+      hadPreviousPublic: true,
+      hadPreviousLatest: true,
+      publicBackupName,
+      publicStagingName: `.${fixture.projectId}.${buildId}.staging`,
+      latestBackupName,
+      stagingName: `${buildId}.staging`,
+      finalizingName: `${buildId}.finalizing`,
+      finalName: buildId
+    }));
+    const service = new BuildService({
+      repositoryRoot: fixture.repositoryRoot,
+      projectStore: fixture.store,
+      blenderRunner: { async run() { return successResult(); } }
+    });
+
+    const recovered = await service.getBuildStatus(fixture.projectId);
+
+    expect(recovered?.buildId).toBe('previous-build');
+    await expect(readFile(previous.publicGlbPath, 'utf8')).resolves.toBe('previous glb');
+    await expect(readFile(previous.publicManifestPath, 'utf8')).resolves.toBe(previous.publicManifestBytes);
+    await expect(readFile(join(projectBuildRoot, '.publish-journal.json'), 'utf8')).rejects.toThrow();
+    await expect(ownedBuildDirectories(fixture.repositoryRoot, fixture.projectId)).resolves.toEqual([]);
   });
 
   it('rejects a build-status project symlink instead of reading outside the repository', async () => {
@@ -182,6 +363,41 @@ describe('BuildService', () => {
     });
   });
 });
+
+async function ownedBuildDirectories(repositoryRoot: string, projectId: string): Promise<string[]> {
+  const root = join(repositoryRoot, 'build', projectId);
+  try {
+    const entries = await readdir(root, { withFileTypes: true });
+    return entries
+      .filter((entry) =>
+        entry.isDirectory() && /^[0-9a-f-]{36}(?:\.staging|\.finalizing)?$/.test(entry.name)
+      )
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+async function installPreviousPublication(repositoryRoot: string, projectId: string) {
+  const latestPath = join(repositoryRoot, 'build', projectId, 'latest.json');
+  const publicGlbPath = join(repositoryRoot, 'public', 'models', projectId, 'house.glb');
+  const publicManifestPath = join(repositoryRoot, 'public', 'models', projectId, 'manifest.json');
+  const latestBytes = `${JSON.stringify({
+    projectId,
+    buildId: 'previous-build',
+    status: 'success',
+    warnings: [],
+    artifacts: [`build/${projectId}/previous-build/house.glb`]
+  }, null, 2)}\n`;
+  const publicManifestBytes = '{"buildId":"previous-build"}\n';
+  await mkdir(dirname(latestPath), { recursive: true });
+  await mkdir(dirname(publicGlbPath), { recursive: true });
+  await writeFile(latestPath, latestBytes);
+  await writeFile(publicGlbPath, 'previous glb');
+  await writeFile(publicManifestPath, publicManifestBytes);
+  return { latestPath, publicGlbPath, publicManifestPath, latestBytes, publicManifestBytes };
+}
 
 async function writeValidArtifacts(request: BlenderRunRequest, projectId: string): Promise<void> {
   const fixtureDir = await mkdtemp(join(tmpdir(), 'oh-my-home-valid-build-'));
