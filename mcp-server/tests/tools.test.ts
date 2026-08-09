@@ -28,6 +28,35 @@ const entityKeysByTool = {
   add_material: 'material',
   add_furniture: 'furniture'
 } as const;
+const entityExtraCases = [
+  ['create_room', 'room', {
+    id: 'room-extra', name: 'Extra Room', purpose: 'living', floorMaterialId: 'floor',
+    polygon: [{ x: -2, z: -2 }, { x: 2, z: -2 }, { x: 2, z: 2 }]
+  }],
+  ['create_wall', 'wall', {
+    id: 'wall-extra', start: { x: 0, z: 0 }, end: { x: 2, z: 0 },
+    thickness: 0.2, height: 2.8, exterior: false
+  }],
+  ['create_door', 'door', {
+    id: 'door-extra', wallId: 'wall-1', offset: 1, width: 0.8, height: 2,
+    hinge: 'left', swingDegrees: 90
+  }],
+  ['create_window', 'window', {
+    id: 'window-extra', wallId: 'wall-1', offset: 1, width: 1, height: 1,
+    sillHeight: 0.8
+  }],
+  ['add_material', 'material', {
+    id: 'material-extra', name: 'Extra', baseColor: '#336699', roughness: 0.5,
+    metalness: 0, opacity: 1, transmission: 0
+  }],
+  ['add_furniture', 'furniture', {
+    id: 'furniture-extra', catalogId: 'chair', roomId: 'room-1',
+    position: { x: 0, y: 0, z: 0 }, rotationY: 0, scale: { x: 1, y: 1, z: 1 }
+  }]
+] as const;
+const buildExtraCases = [
+  'export_glb', 'render_preview', 'validate_house', 'build_house', 'get_build_status'
+] as const;
 
 const connected: Array<{ client: Client; server: McpServer }> = [];
 
@@ -72,7 +101,7 @@ async function toolFixture() {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
   connected.push({ client, server });
-  return { client, projectId, getBlenderLaunches: () => blenderLaunches };
+  return { client, projectId, housePath, getBlenderLaunches: () => blenderLaunches };
 }
 
 describe('MCP tool registry', () => {
@@ -200,6 +229,48 @@ describe('MCP tool registry', () => {
     });
     expect(fixture.getBlenderLaunches()).toBe(0);
   });
+
+  it.each(entityExtraCases)(
+    'rejects top-level extra input before %s can mutate the project',
+    async (toolName, entityKey, entity) => {
+      const fixture = await toolFixture();
+      const before = await readFile(fixture.housePath, 'utf8');
+
+      const result = await fixture.client.callTool({
+        name: toolName,
+        arguments: {
+          projectId: fixture.projectId,
+          [entityKey]: entity,
+          unexpected: true
+        }
+      });
+
+      expect(result.structuredContent).toMatchObject({
+        ok: false,
+        error: { code: 'SCHEMA_INVALID' }
+      });
+      await expect(readFile(fixture.housePath, 'utf8')).resolves.toBe(before);
+      expect(fixture.getBlenderLaunches()).toBe(0);
+    }
+  );
+
+  it.each(buildExtraCases)(
+    'rejects top-level extra input before %s can dispatch',
+    async (toolName) => {
+      const fixture = await toolFixture();
+
+      const result = await fixture.client.callTool({
+        name: toolName,
+        arguments: { projectId: fixture.projectId, unexpected: true }
+      });
+
+      expect(result.structuredContent).toMatchObject({
+        ok: false,
+        error: { code: 'SCHEMA_INVALID' }
+      });
+      expect(fixture.getBlenderLaunches()).toBe(0);
+    }
+  );
 
   it('maps a non-string projectId to SCHEMA_INVALID instead of an unstructured SDK error', async () => {
     const fixture = await toolFixture();

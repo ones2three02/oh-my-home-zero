@@ -259,6 +259,42 @@ describe('BuildService', () => {
     }
   );
 
+  it('keeps the previous publication intact when latest backup fsync fails', async () => {
+    const fixture = await serviceFixture();
+    const previous = await installPreviousPublication(fixture.repositoryRoot, fixture.projectId);
+    const runner: BlenderRunnerLike = {
+      async run(request) {
+        await writeValidArtifacts(request, fixture.projectId);
+        return successResult();
+      }
+    };
+    const service = new BuildService({
+      repositoryRoot: fixture.repositoryRoot,
+      projectStore: fixture.store,
+      blenderRunner: runner,
+      transactionCheckpoint(point) {
+        if (point === 'before-latest-backup-fsync') {
+          throw new Error('injected latest backup fsync failure');
+        }
+      }
+    });
+
+    await expect(service.buildHouse(fixture.projectId)).rejects.toThrow(
+      'injected latest backup fsync failure'
+    );
+    await expect(readFile(previous.latestPath, 'utf8')).resolves.toBe(previous.latestBytes);
+    await expect(readFile(previous.publicGlbPath, 'utf8')).resolves.toBe('previous glb');
+    await expect(readFile(previous.publicManifestPath, 'utf8')).resolves.toBe(
+      previous.publicManifestBytes
+    );
+    const buildEntries = await readdir(dirname(previous.latestPath));
+    expect(
+      buildEntries.filter((entry) => entry.includes('backup') || entry.includes('.tmp-'))
+    ).toEqual([]);
+    expect(buildEntries).not.toContain('.publish-journal.json');
+    await expect(ownedBuildDirectories(fixture.repositoryRoot, fixture.projectId)).resolves.toEqual([]);
+  });
+
   it('publishes the already-validated bytes even if artifact paths change before publication', async () => {
     const fixture = await serviceFixture();
     let outputDir = '';

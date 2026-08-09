@@ -40,6 +40,7 @@ export interface HouseValidationResult {
 
 export type BuildTransactionCheckpoint =
   | 'after-artifacts-validated'
+  | 'before-latest-backup-fsync'
   | 'after-public-installed'
   | 'after-latest-installed';
 
@@ -73,6 +74,7 @@ interface TransactionPaths {
   publicStaging: string;
   latestPath: string;
   latestBackup: string;
+  latestBackupTemp: string;
   journalPath: string;
   stagingDir: string;
   finalizingDir: string;
@@ -232,7 +234,10 @@ export class BuildService {
 
     try {
       if (hadPreviousLatest) {
-        await this.writeBytesSynced(paths.latestBackup, await this.readRegularFileNoFollow(paths.latestPath));
+        await this.writeLatestBackupAtomic(
+          paths,
+          await this.readRegularFileNoFollow(paths.latestPath)
+        );
       }
       await mkdir(paths.publicStaging);
       await this.writeBytesSynced(join(paths.publicStaging, 'house.glb'), artifacts.houseGlb);
@@ -323,6 +328,7 @@ export class BuildService {
     await rm(paths.finalDir, { recursive: true, force: true });
     await rm(paths.publicBackup, { recursive: true, force: true });
     await rm(paths.latestBackup, { force: true });
+    await rm(paths.latestBackupTemp, { force: true });
     await rm(paths.journalPath, { force: true });
     await this.syncDirectory(paths.projectBuildRoot);
     if (await pathExists(paths.modelsRoot)) {
@@ -447,6 +453,7 @@ export class BuildService {
       publicStaging: join(modelsRoot, `.${projectId}.${buildId}.staging`),
       latestPath: join(projectBuildRoot, 'latest.json'),
       latestBackup: join(projectBuildRoot, `latest.json.backup-${buildId}`),
+      latestBackupTemp: join(projectBuildRoot, `latest.json.backup-${buildId}.tmp`),
       journalPath: join(projectBuildRoot, JOURNAL_FILENAME),
       stagingDir: join(projectBuildRoot, `${buildId}.staging`),
       finalizingDir: join(projectBuildRoot, `${buildId}.finalizing`),
@@ -551,6 +558,24 @@ export class BuildService {
       await file.sync();
     } finally {
       await file.close();
+    }
+  }
+
+  private async writeLatestBackupAtomic(paths: TransactionPaths, bytes: Uint8Array): Promise<void> {
+    try {
+      const file = await open(paths.latestBackupTemp, 'wx', 0o600);
+      try {
+        await file.writeFile(bytes);
+        await this.checkpoint('before-latest-backup-fsync');
+        await file.sync();
+      } finally {
+        await file.close();
+      }
+      await rename(paths.latestBackupTemp, paths.latestBackup);
+      await this.syncDirectory(paths.projectBuildRoot);
+    } catch (error) {
+      await rm(paths.latestBackupTemp, { force: true });
+      throw error;
     }
   }
 

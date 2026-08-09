@@ -17,7 +17,8 @@ export interface BuildToolServices {
 }
 
 const safeProjectId = z.string().min(1).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
-const projectInputSchema = withStructuredFallback(z.object({ projectId: safeProjectId }).strict());
+const validProjectInputSchema = z.object({ projectId: safeProjectId }).strict();
+const projectInputSchema = withStructuredFallback(validProjectInputSchema);
 
 const successResult = (result: BuildResult): StructuredToolResult => ({
   ok: true,
@@ -63,11 +64,12 @@ const mapBuildError = (error: unknown): ToolError => {
 };
 
 const handleProjectOperation = async (
-  projectIdValue: unknown,
+  rawInput: unknown,
   summary: string,
   operation: (projectId: string) => Promise<BuildResult>
 ) => {
-  const parsed = safeProjectId.safeParse(projectIdValue);
+  const projectIdValue = projectIdFromRawInput(rawInput);
+  const parsed = validProjectInputSchema.safeParse(rawInput);
   if (!parsed.success) {
     return toolResponse(
       `${summary} input is invalid`,
@@ -79,20 +81,28 @@ const handleProjectOperation = async (
     );
   }
   try {
-    const result = await operation(parsed.data);
+    const result = await operation(parsed.data.projectId);
     return toolResponse(`${summary} completed`, successResult(result));
   } catch (error) {
-    return toolResponse(`${summary} failed`, failedResult(parsed.data, mapBuildError(error)));
+    return toolResponse(
+      `${summary} failed`,
+      failedResult(parsed.data.projectId, mapBuildError(error))
+    );
   }
 };
+
+const projectIdFromRawInput = (rawInput: unknown): unknown =>
+  rawInput && typeof rawInput === 'object'
+    ? (rawInput as Record<string, unknown>).projectId
+    : undefined;
 
 export function registerBuildTools(server: McpServer, services: BuildToolServices): void {
   server.registerTool('export_glb', {
     description: 'Run the deterministic pipeline and return the GLB artifact',
     inputSchema: projectInputSchema,
     outputSchema: toolOutputSchema
-  }, ({ projectId }) => handleProjectOperation(
-    projectId,
+  }, (input) => handleProjectOperation(
+    input,
     'GLB export',
     (id) => services.buildService.exportGlb(id)
   ));
@@ -101,8 +111,8 @@ export function registerBuildTools(server: McpServer, services: BuildToolService
     description: 'Run the deterministic pipeline and return the preview image',
     inputSchema: projectInputSchema,
     outputSchema: toolOutputSchema
-  }, ({ projectId }) => handleProjectOperation(
-    projectId,
+  }, (input) => handleProjectOperation(
+    input,
     'Preview render',
     (id) => services.buildService.renderPreview(id)
   ));
@@ -111,8 +121,9 @@ export function registerBuildTools(server: McpServer, services: BuildToolService
     description: 'Validate project schema, references, and geometry without Blender',
     inputSchema: projectInputSchema,
     outputSchema: toolOutputSchema
-  }, async ({ projectId }) => {
-    const parsed = safeProjectId.safeParse(projectId);
+  }, async (input) => {
+    const projectId = projectIdFromRawInput(input);
+    const parsed = validProjectInputSchema.safeParse(input);
     if (!parsed.success) {
       return toolResponse('House validation input is invalid', failedResult(projectId, {
         code: 'SCHEMA_INVALID',
@@ -121,7 +132,7 @@ export function registerBuildTools(server: McpServer, services: BuildToolService
       }));
     }
     try {
-      const result = await services.buildService.validateHouse(parsed.data);
+      const result = await services.buildService.validateHouse(parsed.data.projectId);
       return toolResponse('House validation passed', {
         ok: true,
         projectId: result.projectId,
@@ -132,7 +143,10 @@ export function registerBuildTools(server: McpServer, services: BuildToolService
         error: null
       });
     } catch (error) {
-      return toolResponse('House validation failed', failedResult(parsed.data, mapBuildError(error)));
+      return toolResponse(
+        'House validation failed',
+        failedResult(parsed.data.projectId, mapBuildError(error))
+      );
     }
   });
 
@@ -140,8 +154,8 @@ export function registerBuildTools(server: McpServer, services: BuildToolService
     description: 'Build and atomically publish all validated house artifacts',
     inputSchema: projectInputSchema,
     outputSchema: toolOutputSchema
-  }, ({ projectId }) => handleProjectOperation(
-    projectId,
+  }, (input) => handleProjectOperation(
+    input,
     'House build',
     (id) => services.buildService.buildHouse(id)
   ));
@@ -150,8 +164,9 @@ export function registerBuildTools(server: McpServer, services: BuildToolService
     description: 'Return the latest successful build status for a project',
     inputSchema: projectInputSchema,
     outputSchema: toolOutputSchema
-  }, async ({ projectId }) => {
-    const parsed = safeProjectId.safeParse(projectId);
+  }, async (input) => {
+    const projectId = projectIdFromRawInput(input);
+    const parsed = validProjectInputSchema.safeParse(input);
     if (!parsed.success) {
       return toolResponse('Build status input is invalid', failedResult(projectId, {
         code: 'SCHEMA_INVALID',
@@ -160,12 +175,12 @@ export function registerBuildTools(server: McpServer, services: BuildToolService
       }));
     }
     try {
-      const status = await services.buildService.getBuildStatus(parsed.data);
+      const status = await services.buildService.getBuildStatus(parsed.data.projectId);
       return toolResponse(status ? 'Latest build found' : 'No successful build recorded', status
         ? successResult(status)
         : {
             ok: true,
-            projectId: parsed.data,
+            projectId: parsed.data.projectId,
             entityId: null,
             buildId: null,
             warnings: [],
@@ -173,7 +188,10 @@ export function registerBuildTools(server: McpServer, services: BuildToolService
             error: null
           });
     } catch (error) {
-      return toolResponse('Build status failed', failedResult(parsed.data, mapBuildError(error)));
+      return toolResponse(
+        'Build status failed',
+        failedResult(parsed.data.projectId, mapBuildError(error))
+      );
     }
   });
 }

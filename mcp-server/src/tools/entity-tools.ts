@@ -65,15 +65,16 @@ export const toolResponse = (
 export const withStructuredFallback = <Shape extends z.ZodRawShape>(
   validSchema: z.ZodObject<Shape>
 ) => {
+  const publicSchema = validSchema.strict();
   const runtimeParser = z.union([validSchema, z.object({}).passthrough()]);
   // MCP SDK 1.29 uses one Zod value for both public JSON Schema and runtime parsing.
   // Keep the strict object for listTools, but let malformed objects reach our handler
   // so it can return the required structured SCHEMA_INVALID result.
-  Object.defineProperties(validSchema, {
+  Object.defineProperties(publicSchema, {
     safeParse: { value: runtimeParser.safeParse.bind(runtimeParser) },
     safeParseAsync: { value: runtimeParser.safeParseAsync.bind(runtimeParser) }
   });
-  return validSchema;
+  return publicSchema;
 };
 
 const projectIdSchema = z.string().min(1).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
@@ -174,16 +175,20 @@ const structuredFailure = (
 });
 
 const handleEntity = async (
-  projectIdValue: unknown,
-  entityValue: unknown,
+  rawInput: unknown,
+  entityKey: string,
   schema: EntitySchema,
   mutate: (projectId: string, entity: never) => Promise<MutationResult>,
   label: string
 ) => {
-  const parsed = z.object({ projectId: projectIdSchema, entity: schema }).strict().safeParse({
-    projectId: projectIdValue,
-    entity: entityValue
-  });
+  const rawRecord = rawInput && typeof rawInput === 'object'
+    ? rawInput as Record<string, unknown>
+    : {};
+  const projectIdValue = rawRecord.projectId;
+  const entityValue = rawRecord[entityKey];
+  const parsed = z.object({ projectId: projectIdSchema, [entityKey]: schema })
+    .strict()
+    .safeParse(rawInput);
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];
     return toolResponse(
@@ -196,8 +201,12 @@ const handleEntity = async (
     );
   }
 
+  const parsedRecord = parsed.data as Record<string, unknown>;
+  const projectId = parsedRecord.projectId as string;
+  const entity = parsedRecord[entityKey];
+
   try {
-    const result = await mutate(parsed.data.projectId, parsed.data.entity as never);
+    const result = await mutate(projectId, entity as never);
     return toolResponse(`${label} ${result.entityId} saved`, {
       ok: true,
       projectId: result.projectId,
@@ -212,7 +221,7 @@ const handleEntity = async (
       const firstIssue = error.issues[0];
       return toolResponse(
         `${label} was rejected`,
-        structuredFailure(parsed.data.projectId, parsed.data.entity, {
+        structuredFailure(projectId, entity, {
           code: firstIssue?.code ?? 'SCHEMA_INVALID',
           message: firstIssue?.message ?? 'house validation failed',
           path: firstIssue?.path,
@@ -222,7 +231,7 @@ const handleEntity = async (
     }
     return toolResponse(
       `${label} could not be saved`,
-      structuredFailure(parsed.data.projectId, parsed.data.entity, {
+      structuredFailure(projectId, entity, {
         code: 'RESOURCE_INVALID',
         message: 'project data could not be read or written'
       })
@@ -235,9 +244,9 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
     description: 'Create a validated room in a house project',
     inputSchema: entityToolInput('room', roomSchema),
     outputSchema: toolOutputSchema
-  }, ({ projectId, room }) => handleEntity(
-    projectId,
-    room,
+  }, (input) => handleEntity(
+    input,
+    'room',
     roomSchema,
     (id, entity) => services.mutationService.createRoom(id, entity),
     'Room'
@@ -247,9 +256,9 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
     description: 'Create a validated wall in a house project',
     inputSchema: entityToolInput('wall', wallSchema),
     outputSchema: toolOutputSchema
-  }, ({ projectId, wall }) => handleEntity(
-    projectId,
-    wall,
+  }, (input) => handleEntity(
+    input,
+    'wall',
     wallSchema,
     (id, entity) => services.mutationService.createWall(id, entity),
     'Wall'
@@ -259,9 +268,9 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
     description: 'Create a validated door on a project wall',
     inputSchema: entityToolInput('door', doorSchema),
     outputSchema: toolOutputSchema
-  }, ({ projectId, door }) => handleEntity(
-    projectId,
-    door,
+  }, (input) => handleEntity(
+    input,
+    'door',
     doorSchema,
     (id, entity) => services.mutationService.createDoor(id, entity),
     'Door'
@@ -271,9 +280,9 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
     description: 'Create a validated window on a project wall',
     inputSchema: entityToolInput('window', windowSchema),
     outputSchema: toolOutputSchema
-  }, ({ projectId, window }) => handleEntity(
-    projectId,
-    window,
+  }, (input) => handleEntity(
+    input,
+    'window',
     windowSchema,
     (id, entity) => services.mutationService.createWindow(id, entity),
     'Window'
@@ -283,9 +292,9 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
     description: 'Add a validated PBR material to a house project',
     inputSchema: entityToolInput('material', materialSchema),
     outputSchema: toolOutputSchema
-  }, ({ projectId, material }) => handleEntity(
-    projectId,
-    material,
+  }, (input) => handleEntity(
+    input,
+    'material',
     materialSchema,
     (id, entity) => services.mutationService.addMaterial(id, entity),
     'Material'
@@ -295,9 +304,9 @@ export function registerEntityTools(server: McpServer, services: ToolServices): 
     description: 'Add a validated low-poly furniture item to a room',
     inputSchema: entityToolInput('furniture', furnitureSchema),
     outputSchema: toolOutputSchema
-  }, ({ projectId, furniture }) => handleEntity(
-    projectId,
-    furniture,
+  }, (input) => handleEntity(
+    input,
+    'furniture',
     furnitureSchema,
     (id, entity) => services.mutationService.addFurniture(id, entity),
     'Furniture'
