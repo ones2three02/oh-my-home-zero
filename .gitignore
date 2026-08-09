@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+graphify-out/
+playwright-report/
+test-results/
+.DS_Store
+*.blend1
+*.log
+.worktrees/

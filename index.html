@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D 智慧家居数字孪生与全屋控制系统 | Image to Three.js</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- 3D WebGL Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay Layer -->
+    <div id="ui-overlay">
+      <!-- Header Bar -->
+      <header class="app-header glass-panel">
+        <div class="header-brand">
+          <div class="brand-icon">
+            <i data-lucide="home"></i>
+          </div>
+          <div class="brand-text">
+            <h1>全屋 3D 数字孪生</h1>
+            <span class="subtitle">现代三居室 128m² · 智能电控系统</span>
+          </div>
+        </div>
+
+        <!-- Mode Preset Shortcuts -->
+        <div class="scene-modes">
+          <button class="mode-btn active" data-mode="home">
+            <i data-lucide="sun"></i>
+            <span>回家模式</span>
+          </button>
+          <button class="mode-btn" data-mode="away">
+            <i data-lucide="shield-check"></i>
+            <span>离家模式</span>
+          </button>
+          <button class="mode-btn" data-mode="cinema">
+            <i data-lucide="tv"></i>
+            <span>观影模式</span>
+          </button>
+          <button class="mode-btn" data-mode="sleep">
+            <i data-lucide="moon"></i>
+            <span>睡眠模式</span>
+          </button>
+        </div>
+
+        <!-- Status Stats Badge -->
+        <div class="header-stats">
+          <div class="stat-pill">
+            <i data-lucide="zap" class="text-amber"></i>
+            <span id="stat-power">420 W</span>
+          </div>
+          <div class="stat-pill">
+            <i data-lucide="thermometer" class="text-cyan"></i>
+            <span id="stat-temp">24.5 °C</span>
+          </div>
+          <div class="stat-pill">
+            <i data-lucide="wind" class="text-emerald"></i>
+            <span>AQI 15 优</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- View Navigation Toolbar -->
+      <div class="view-toolbar glass-panel">
+        <button class="view-btn active" data-view="3d" title="3D 轴测鸟瞰视角">
+          <i data-lucide="box"></i>
+          <span>3D 轴测</span>
+        </button>
+        <button class="view-btn" data-view="2d" title="2D 俯视平面图">
+          <i data-lucide="layout"></i>
+          <span>2D 平面图</span>
+        </button>
+        <button class="view-btn" data-view="first_person" title="房间巡游近景视角">
+          <i data-lucide="eye"></i>
+          <span>漫游视角</span>
+        </button>
+        <div class="toolbar-divider"></div>
+        <button class="toggle-btn active" id="btn-toggle-hotspots" title="显示/隐藏 3D家电设备热点">
+          <i data-lucide="map-pin"></i>
+          <span>家电热点</span>
+        </button>
+        <button class="toggle-btn active" id="btn-toggle-labels" title="显示/隐藏 房间空间名称标签">
+          <i data-lucide="tag"></i>
+          <span>空间标注</span>
+        </button>
+        <button class="toggle-btn" id="btn-reset-cam" title="复位视角">
+          <i data-lucide="rotate-ccw"></i>
+        </button>
+      </div>
+
+      <!-- Left Sidebar: Environmental Dashboard & Quick Actions -->
+      <aside class="sidebar-left glass-panel">
+        <div class="panel-section">
+          <h2 class="section-title">
+            <i data-lucide="activity"></i> 全屋环境与能耗
+          </h2>
+          <div class="env-grid">
+            <div class="env-card">
+              <span class="label">室温</span>
+              <div class="val">24.5<small>°C</small></div>
+              <span class="sub">舒适宜人</span>
+            </div>
+            <div class="env-card">
+              <span class="label">湿度</span>
+              <div class="val">52<small>%</small></div>
+              <span class="sub">适宜</span>
+            </div>
+            <div class="env-card">
+              <span class="label">今日用电</span>
+              <div class="val">8.6<small>kWh</small></div>
+              <span class="sub">预估 ¥5.16</span>
+            </div>
+            <div class="env-card">
+              <span class="label">智能设备</span>
+              <div class="val" id="active-devices-count">12/18</div>
+              <span class="sub">在线运行</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2 class="section-title">
+            <i data-lucide="grid"></i> 空间区域快速选择
+          </h2>
+          <div class="room-selector-list" id="room-list">
+            <button class="room-chip active" data-room="all">全屋视图</button>
+            <button class="room-chip" data-room="living">客厅 (20.5m²)</button>
+            <button class="room-chip" data-room="dining">餐厅 (13.4m²)</button>
+            <button class="room-chip" data-room="master_bed">主卧套房 (16.8m²)</button>
+            <button class="room-chip" data-room="bed1">次卧1 (11.2m²)</button>
+            <button class="room-chip" data-room="bed2">次卧2 (10.1m²)</button>
+            <button class="room-chip" data-room="kitchen">厨房 (7.0m²)</button>
+            <button class="room-chip" data-room="balcony">阳台 (7.6m²)</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2 class="section-title">
+            <i data-lucide="sliders"></i> 全屋一键控制
+          </h2>
+          <div class="quick-toggles">
+            <button class="quick-btn" id="btn-all-lights">
+              <i data-lucide="lightbulb"></i>
+              <span>全屋灯光开关</span>
+            </button>
+            <button class="quick-btn" id="btn-all-ac">
+              <i data-lucide="snowflake"></i>
+              <span>全屋空调开关</span>
+            </button>
+            <button class="quick-btn" id="btn-all-curtains">
+              <i data-lucide="columns"></i>
+              <span>一键开关窗帘</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Sidebar: Interactive Device Controller List -->
+      <aside class="sidebar-right glass-panel">
+        <div class="panel-header">
+          <h2 class="section-title">
+            <i data-lucide="cpu"></i> 电器设备控制中心
+          </h2>
+          <span class="badge" id="device-filter-label">全部 (18)</span>
+        </div>
+        <div class="device-list" id="device-cards-container">
+          <!-- Dynamic device cards injected here by JavaScript -->
+        </div>
+      </aside>
+
+      <!-- Interactive Tooltip for 3D Raycasting -->
+      <div id="device-tooltip" class="glass-panel hidden">
+        <div class="tooltip-header">
+          <span class="tooltip-title">设备名称</span>
+          <span class="tooltip-status badge-on">运行中</span>
+        </div>
+        <div class="tooltip-detail">点击进行智能调控</div>
+      </div>
+
+      <!-- Device Control Modal Dialog -->
+      <div id="device-modal-overlay" class="modal-overlay hidden">
+        <div class="device-modal glass-panel">
+          <button class="modal-close" id="modal-close-btn">&times;</button>
+          <div class="modal-header">
+            <div class="modal-icon" id="modal-device-icon">
+              <i data-lucide="tv"></i>
+            </div>
+            <div>
+              <h3 id="modal-device-name">客厅智能电视</h3>
+              <p id="modal-device-room" class="modal-subtext">客厅 (20.5m²)</p>
+            </div>
+          </div>
+          <div class="modal-body" id="modal-controls-container">
+            <!-- Dynamic Device Control Controls injected here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notification Container -->
+      <div id="toast-container"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
