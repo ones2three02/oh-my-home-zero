@@ -1,0 +1,186 @@
+import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import type { BlenderRunnerLike } from '../src/blender-runner.js';
+import { BuildService } from '../src/build-service.js';
+import { MutationService } from '../src/mutation-service.js';
+import { ProjectStore } from '../src/project-store.js';
+import { registerTools } from '../src/tools/register-tools.js';
+
+const validHousePath = fileURLToPath(new URL('./fixtures/minimal-valid-house.json', import.meta.url));
+const expectedTools = [
+  'create_room', 'create_wall', 'create_door', 'create_window',
+  'add_material', 'add_furniture', 'export_glb', 'render_preview',
+  'validate_house', 'build_house', 'get_build_status'
+];
+
+const connected: Array<{ client: Client; server: McpServer }> = [];
+
+afterEach(async () => {
+  await Promise.all(connected.splice(0).map(async ({ client, server }) => {
+    await client.close();
+    await server.close();
+  }));
+});
+
+async function toolFixture() {
+  const repositoryRoot = await mkdtemp(join(tmpdir(), 'oh-my-home-tools-'));
+  const projectId = 'safe-project';
+  const housePath = join(repositoryRoot, 'examples', projectId, 'house.json');
+  await mkdir(dirname(housePath), { recursive: true });
+  const house = JSON.parse(await readFile(validHousePath, 'utf8'));
+  house.project.id = projectId;
+  house.walls = [
+    { ...house.walls[0], id: 'wall-1', start: { x: -2, z: -2 }, end: { x: 2, z: -2 } },
+    { ...house.walls[0], id: 'wall-2', start: { x: 2, z: -2 }, end: { x: 2, z: 2 } },
+    { ...house.walls[0], id: 'wall-3', start: { x: 2, z: 2 }, end: { x: -2, z: 2 } },
+    { ...house.walls[0], id: 'wall-4', start: { x: -2, z: 2 }, end: { x: -2, z: -2 } }
+  ];
+  await writeFile(housePath, `${JSON.stringify(house, null, 2)}\n`);
+  let blenderLaunches = 0;
+  const runner: BlenderRunnerLike = {
+    async run() {
+      blenderLaunches += 1;
+      throw new Error('Blender must not launch in these tool contract tests');
+    }
+  };
+  const store = new ProjectStore(join(repositoryRoot, 'examples'));
+  const mutationService = new MutationService(store);
+  const buildService = new BuildService({
+    repositoryRoot,
+    projectStore: store,
+    blenderRunner: runner
+  });
+  const server = new McpServer({ name: 'oh-my-home-test', version: '1.0.0' });
+  registerTools(server, { mutationService, buildService });
+  const client = new Client({ name: 'oh-my-home-test-client', version: '1.0.0' });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  connected.push({ client, server });
+  return { client, projectId, getBlenderLaunches: () => blenderLaunches };
+}
+
+describe('MCP tool registry', () => {
+  it('exposes exactly the eleven required tools through MCP listTools', async () => {
+    const fixture = await toolFixture();
+
+    const listed = await fixture.client.listTools();
+
+    expect(listed.tools.map((tool) => tool.name)).toEqual(expectedTools);
+  });
+
+  it('maps duplicate entity IDs to REFERENCE_INVALID with the stable structured result', async () => {
+    const fixture = await toolFixture();
+    const existing = JSON.parse(await readFile(validHousePath, 'utf8')).materials[0];
+
+    const result = await fixture.client.callTool({
+      name: 'add_material',
+      arguments: { projectId: fixture.projectId, material: existing }
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      ok: false,
+      projectId: fixture.projectId,
+      entityId: existing.id,
+      buildId: null,
+      warnings: [],
+      artifacts: [],
+      error: { code: 'REFERENCE_INVALID' }
+    });
+    expect(fixture.getBlenderLaunches()).toBe(0);
+  });
+
+  it('accepts schema-valid entity IDs that are not filesystem path segments', async () => {
+    const fixture = await toolFixture();
+
+    const result = await fixture.client.callTool({
+      name: 'add_material',
+      arguments: {
+        projectId: fixture.projectId,
+        material: {
+          id: 'material:accent',
+          name: 'Accent',
+          baseColor: '#336699',
+          roughness: 0.5,
+          metalness: 0,
+          opacity: 1,
+          transmission: 0
+        }
+      }
+    });
+
+    expect(result.structuredContent).toMatchObject({
+      ok: true,
+      projectId: fixture.projectId,
+      entityId: 'material:accent',
+      error: null
+    });
+    expect(fixture.getBlenderLaunches()).toBe(0);
+  });
+
+  it('maps malformed tool input to SCHEMA_INVALID without launching Blender', async () => {
+    const fixture = await toolFixture();
+
+    const result = await fixture.client.callTool({
+      name: 'create_room',
+      arguments: { projectId: fixture.projectId, room: { id: 'partial-room' } }
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toEqual({
+      ok: false,
+      projectId: fixture.projectId,
+      entityId: 'partial-room',
+      buildId: null,
+      warnings: [],
+      artifacts: [],
+      error: expect.objectContaining({ code: 'SCHEMA_INVALID' })
+    });
+    expect(fixture.getBlenderLaunches()).toBe(0);
+  });
+
+  it('maps a non-string projectId to SCHEMA_INVALID instead of an unstructured SDK error', async () => {
+    const fixture = await toolFixture();
+
+    const result = await fixture.client.callTool({
+      name: 'create_room',
+      arguments: { projectId: 42, room: { id: 'partial-room' } }
+    });
+
+    expect(result.structuredContent).toMatchObject({
+      ok: false,
+      projectId: '',
+      error: { code: 'SCHEMA_INVALID', path: '/projectId' }
+    });
+    expect(fixture.getBlenderLaunches()).toBe(0);
+  });
+
+  it('validate_house returns the stable shape without launching Blender', async () => {
+    const fixture = await toolFixture();
+
+    const result = await fixture.client.callTool({
+      name: 'validate_house',
+      arguments: { projectId: fixture.projectId }
+    });
+
+    expect(result.isError).not.toBe(true);
+    expect(result.structuredContent).toEqual({
+      ok: true,
+      projectId: fixture.projectId,
+      entityId: null,
+      buildId: null,
+      warnings: [],
+      artifacts: [],
+      error: null
+    });
+    expect(fixture.getBlenderLaunches()).toBe(0);
+  });
+});
