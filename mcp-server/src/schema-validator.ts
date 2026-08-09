@@ -56,7 +56,20 @@ const toIssue = (error: ErrorObject): ValidationIssue => ({
 });
 
 export function validateHouseDocument(value: unknown): ValidationResult {
-  const valid = validateHouse(value);
+  let document = value;
+
+  if (typeof value === 'string') {
+    try {
+      document = JSON.parse(value) as unknown;
+    } catch {
+      return {
+        valid: false,
+        errors: [{ code: 'SCHEMA_INVALID', path: '/', message: 'invalid JSON' }]
+      };
+    }
+  }
+
+  const valid = validateHouse(document);
   return {
     valid: Boolean(valid),
     errors: valid ? [] : (validateHouse.errors ?? []).map(toIssue)

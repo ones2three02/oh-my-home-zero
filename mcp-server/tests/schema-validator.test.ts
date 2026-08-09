@@ -13,6 +13,23 @@ describe('validateHouseDocument', () => {
     expect(validateHouseDocument(valid)).toEqual({ valid: true, errors: [] });
   });
 
+  it('accepts a valid JSON house document', () => {
+    expect(validateHouseDocument(JSON.stringify(valid))).toEqual({ valid: true, errors: [] });
+  });
+
+  it('returns a stable schema issue for malformed JSON', () => {
+    expect(validateHouseDocument('{"schemaVersion":')).toEqual({
+      valid: false,
+      errors: [
+        {
+          code: 'SCHEMA_INVALID',
+          path: '/',
+          message: 'invalid JSON'
+        }
+      ]
+    });
+  });
+
   it('rejects a door without a wallId', () => {
     const result = validateHouseDocument(invalid);
     expect(result.valid).toBe(false);
