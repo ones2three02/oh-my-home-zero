@@ -31,6 +31,127 @@ const expectedExteriorVertices = [
   { x: -4.95, z: -5.85 }
 ];
 
+const expectedRooms = [
+  {
+    id: 'bedroom-primary',
+    purpose: 'bedroom',
+    polygon: [
+      { x: -4.95, z: 1.1833 },
+      { x: -1.35, z: 1.1833 },
+      { x: -1.35, z: 5.85 },
+      { x: -4.95, z: 5.85 }
+    ]
+  },
+  {
+    id: 'bedroom-1',
+    purpose: 'bedroom',
+    polygon: [
+      { x: -4.95, z: -5.85 },
+      { x: -1.65, z: -5.85 },
+      { x: -1.65, z: -2.45 },
+      { x: -4.95, z: -2.45 }
+    ]
+  },
+  {
+    id: 'bedroom-2',
+    purpose: 'bedroom',
+    polygon: [
+      { x: 0.15, z: -5.85 },
+      { x: 3.15, z: -5.85 },
+      { x: 3.15, z: -2.4833 },
+      { x: 0.15, z: -2.4833 }
+    ]
+  },
+  {
+    id: 'living',
+    purpose: 'living',
+    polygon: [
+      { x: -1.35, z: 0.969 },
+      { x: 2.85, z: 0.969 },
+      { x: 2.85, z: 5.85 },
+      { x: -1.35, z: 5.85 }
+    ]
+  },
+  {
+    id: 'dining',
+    purpose: 'dining',
+    polygon: [
+      { x: -1.35, z: -2.45 },
+      { x: 2.85, z: -2.45 },
+      { x: 2.85, z: 0.7405 },
+      { x: -1.35, z: 0.7405 }
+    ]
+  },
+  {
+    id: 'bathroom-primary',
+    purpose: 'bathroom',
+    polygon: [
+      { x: -4.95, z: -2.45 },
+      { x: -3.15, z: -2.45 },
+      { x: -3.15, z: -0.1167 },
+      { x: -4.95, z: -0.1167 }
+    ]
+  },
+  {
+    id: 'bathroom-guest',
+    purpose: 'bathroom',
+    polygon: [
+      { x: -1.65, z: -5.85 },
+      { x: 0.15, z: -5.85 },
+      { x: 0.15, z: -3.35 },
+      { x: -1.65, z: -3.35 }
+    ]
+  },
+  {
+    id: 'kitchen',
+    purpose: 'kitchen',
+    polygon: [
+      { x: 3.15, z: -5.85 },
+      { x: 4.95, z: -5.85 },
+      { x: 4.95, z: -1.9611 },
+      { x: 3.15, z: -1.9611 }
+    ]
+  },
+  {
+    id: 'foyer',
+    purpose: 'foyer',
+    polygon: [
+      { x: 5.2, z: -0.875 },
+      { x: 6.8, z: -0.875 },
+      { x: 6.8, z: 0.875 },
+      { x: 5.2, z: 0.875 }
+    ]
+  },
+  {
+    id: 'balcony',
+    purpose: 'balcony',
+    polygon: [
+      { x: -1.35, z: 5.85 },
+      { x: 2.85, z: 5.85 },
+      { x: 2.85, z: 7.65 },
+      { x: -1.35, z: 7.65 }
+    ]
+  },
+  {
+    id: 'circulation',
+    purpose: 'circulation',
+    polygon: [
+      { x: -3.15, z: -2.45 },
+      { x: -1.35, z: -2.45 },
+      { x: -1.35, z: 0.7405 },
+      { x: 2.85, z: 0.7405 },
+      { x: 2.85, z: -1.9611 },
+      { x: 4.95, z: -1.9611 },
+      { x: 4.95, z: 5.85 },
+      { x: 2.85, z: 5.85 },
+      { x: 2.85, z: 0.969 },
+      { x: -1.35, z: 0.969 },
+      { x: -1.35, z: 1.1833 },
+      { x: -3.15, z: 1.1833 }
+    ]
+  }
+];
+
 const expectedRoomAreas = {
   'bedroom-primary': 16.8,
   'bedroom-1': 11.2,
@@ -61,6 +182,168 @@ const expectedCatalogCounts = {
   'balcony-chair': 2
 };
 
+const expectedFurniture = [
+  { id: 'bed-primary', catalogId: 'bed-double', roomId: 'bedroom-primary' },
+  { id: 'bed-bedroom-1', catalogId: 'bed-single', roomId: 'bedroom-1' },
+  { id: 'bed-bedroom-2', catalogId: 'bed-single', roomId: 'bedroom-2' },
+  { id: 'wardrobe-primary', catalogId: 'wardrobe', roomId: 'bedroom-primary' },
+  { id: 'sofa-living', catalogId: 'sofa-three-seat', roomId: 'living' },
+  { id: 'coffee-table-living', catalogId: 'coffee-table', roomId: 'living' },
+  { id: 'tv-cabinet-living', catalogId: 'tv-cabinet', roomId: 'living' },
+  { id: 'dining-table-main', catalogId: 'dining-table', roomId: 'dining' },
+  { id: 'dining-chair-1', catalogId: 'dining-chair', roomId: 'dining' },
+  { id: 'dining-chair-2', catalogId: 'dining-chair', roomId: 'dining' },
+  { id: 'dining-chair-3', catalogId: 'dining-chair', roomId: 'dining' },
+  { id: 'dining-chair-4', catalogId: 'dining-chair', roomId: 'dining' },
+  { id: 'dining-chair-5', catalogId: 'dining-chair', roomId: 'dining' },
+  { id: 'dining-chair-6', catalogId: 'dining-chair', roomId: 'dining' },
+  {
+    id: 'kitchen-base-cabinets',
+    catalogId: 'kitchen-base-cabinet',
+    roomId: 'kitchen'
+  },
+  { id: 'kitchen-sink', catalogId: 'sink', roomId: 'kitchen' },
+  { id: 'toilet-primary', catalogId: 'toilet', roomId: 'bathroom-primary' },
+  { id: 'toilet-guest', catalogId: 'toilet', roomId: 'bathroom-guest' },
+  { id: 'vanity-primary', catalogId: 'vanity', roomId: 'bathroom-primary' },
+  { id: 'vanity-guest', catalogId: 'vanity', roomId: 'bathroom-guest' },
+  { id: 'balcony-table', catalogId: 'balcony-table', roomId: 'balcony' },
+  { id: 'balcony-chair-1', catalogId: 'balcony-chair', roomId: 'balcony' },
+  { id: 'balcony-chair-2', catalogId: 'balcony-chair', roomId: 'balcony' }
+];
+
+const expectedInteriorPartitions = [
+  {
+    id: 'wall-primary-south-west',
+    start: { x: -4.95, z: 1.1833 },
+    end: { x: -3.15, z: 1.1833 }
+  },
+  {
+    id: 'wall-primary-circulation',
+    start: { x: -3.15, z: 1.1833 },
+    end: { x: -1.35, z: 1.1833 }
+  },
+  {
+    id: 'wall-primary-living',
+    start: { x: -1.35, z: 1.1833 },
+    end: { x: -1.35, z: 5.85 }
+  },
+  {
+    id: 'wall-bedroom-1-bath-primary',
+    start: { x: -4.95, z: -2.45 },
+    end: { x: -3.15, z: -2.45 }
+  },
+  {
+    id: 'wall-bedroom-1-circulation',
+    start: { x: -3.15, z: -2.45 },
+    end: { x: -1.65, z: -2.45 }
+  },
+  {
+    id: 'wall-bedroom-1-bath-guest',
+    start: { x: -1.65, z: -5.85 },
+    end: { x: -1.65, z: -3.35 }
+  },
+  {
+    id: 'wall-bedroom-1-east-upper',
+    start: { x: -1.65, z: -3.35 },
+    end: { x: -1.65, z: -2.45 }
+  },
+  {
+    id: 'wall-bedroom-2-north',
+    start: { x: 0.15, z: -2.4833 },
+    end: { x: 3.15, z: -2.4833 }
+  },
+  {
+    id: 'wall-bedroom-2-bath-guest',
+    start: { x: 0.15, z: -5.85 },
+    end: { x: 0.15, z: -3.35 }
+  },
+  {
+    id: 'wall-bedroom-2-west-upper',
+    start: { x: 0.15, z: -3.35 },
+    end: { x: 0.15, z: -2.4833 }
+  },
+  {
+    id: 'wall-bedroom-2-kitchen',
+    start: { x: 3.15, z: -5.85 },
+    end: { x: 3.15, z: -2.4833 }
+  },
+  {
+    id: 'wall-kitchen-west-upper',
+    start: { x: 3.15, z: -2.4833 },
+    end: { x: 3.15, z: -1.9611 }
+  },
+  {
+    id: 'wall-bath-primary-circulation',
+    start: { x: -3.15, z: -2.45 },
+    end: { x: -3.15, z: -0.1167 }
+  },
+  {
+    id: 'wall-bath-primary-north',
+    start: { x: -4.95, z: -0.1167 },
+    end: { x: -3.15, z: -0.1167 }
+  },
+  {
+    id: 'wall-bath-guest-north',
+    start: { x: -1.65, z: -3.35 },
+    end: { x: 0.15, z: -3.35 }
+  },
+  {
+    id: 'wall-kitchen-circulation',
+    start: { x: 3.15, z: -1.9611 },
+    end: { x: 4.95, z: -1.9611 }
+  },
+  {
+    id: 'wall-dining-south',
+    start: { x: -1.35, z: -2.45 },
+    end: { x: 2.85, z: -2.45 }
+  },
+  {
+    id: 'wall-living-balcony',
+    start: { x: -1.35, z: 5.85 },
+    end: { x: 2.85, z: 5.85 }
+  }
+];
+
+const expectedSplitPointWalls = [
+  {
+    point: { x: -3.15, z: 1.1833 },
+    wallIds: ['wall-primary-circulation', 'wall-primary-south-west']
+  },
+  {
+    point: { x: -3.15, z: -2.45 },
+    wallIds: [
+      'wall-bath-primary-circulation',
+      'wall-bedroom-1-bath-primary',
+      'wall-bedroom-1-circulation'
+    ]
+  },
+  {
+    point: { x: -1.65, z: -3.35 },
+    wallIds: [
+      'wall-bath-guest-north',
+      'wall-bedroom-1-bath-guest',
+      'wall-bedroom-1-east-upper'
+    ]
+  },
+  {
+    point: { x: 0.15, z: -3.35 },
+    wallIds: [
+      'wall-bath-guest-north',
+      'wall-bedroom-2-bath-guest',
+      'wall-bedroom-2-west-upper'
+    ]
+  },
+  {
+    point: { x: 3.15, z: -2.4833 },
+    wallIds: [
+      'wall-bedroom-2-kitchen',
+      'wall-bedroom-2-north',
+      'wall-kitchen-west-upper'
+    ]
+  }
+];
+
 const wallLength = (wall: HouseDocument['walls'][number]): number =>
   Math.hypot(wall.end.x - wall.start.x, wall.end.z - wall.start.z);
 
@@ -78,6 +361,9 @@ describe('canonical house-128 project', () => {
       128.01,
       2
     );
+    expect(
+      house.rooms.map(({ id, purpose, polygon }) => ({ id, purpose, polygon }))
+    ).toEqual(expectedRooms);
     expect(house.rooms.filter((room) => room.purpose === 'bedroom')).toHaveLength(3);
     expect(house.rooms.filter((room) => room.purpose === 'bathroom')).toHaveLength(2);
     expect([...new Set(house.rooms.map((room) => room.purpose))]).toEqual(
@@ -98,6 +384,24 @@ describe('canonical house-128 project', () => {
       exteriorWalls[0].start,
       ...exteriorWalls.map((wall) => wall.end)
     ]).toEqual(expectedExteriorVertices);
+
+    const interiorWalls = house.walls.filter((wall) => !wall.exterior);
+    expect(
+      interiorWalls.map(({ id, start, end }) => ({ id, start, end }))
+    ).toEqual(expectedInteriorPartitions);
+    for (const { point, wallIds } of expectedSplitPointWalls) {
+      expect(
+        interiorWalls
+          .filter(
+            ({ start, end }) =>
+              (start.x === point.x && start.z === point.z) ||
+              (end.x === point.x && end.z === point.z)
+          )
+          .map(({ id }) => id)
+          .sort(),
+        `partition split at (${point.x}, ${point.z})`
+      ).toEqual(wallIds);
+    }
 
     for (const [roomId, targetArea] of Object.entries(expectedRoomAreas)) {
       const room = house.rooms.find(({ id }) => id === roomId);
@@ -151,6 +455,9 @@ describe('canonical house-128 project', () => {
       ].sort()
     );
     expect(
+      house.furniture.map(({ id, catalogId, roomId }) => ({ id, catalogId, roomId }))
+    ).toEqual(expectedFurniture);
+    expect(
       Object.fromEntries(
         [...new Set(house.furniture.map(({ catalogId }) => catalogId))].map((catalogId) => [
           catalogId,
@@ -158,6 +465,5 @@ describe('canonical house-128 project', () => {
         ])
       )
     ).toEqual(expectedCatalogCounts);
-    expect(house.furniture.map(({ id }) => id)).toContain('sofa-living');
   });
 });
