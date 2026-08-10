@@ -561,13 +561,14 @@ body, html {
     right: 8px;
     left: 8px;
     height: 56px;
-    justify-content: center;
-    padding: 0 12px;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 8px;
     overflow: hidden;
   }
 
   .header-brand {
-    min-width: 0;
+    flex: 0 0 36px;
   }
 
   .brand-icon {
@@ -577,7 +578,7 @@ body, html {
   }
 
   .brand-text {
-    min-width: 0;
+    display: none;
   }
 
   .brand-text h1,
@@ -587,9 +588,32 @@ body, html {
     white-space: nowrap;
   }
 
-  .scene-modes,
   .header-stats {
     display: none;
+  }
+
+  .scene-modes {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .scene-modes .mode-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 3px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .scene-modes .mode-btn svg {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
   }
 
   .view-toolbar {

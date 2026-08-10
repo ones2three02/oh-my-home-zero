@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0.0",
   "projectId": "house-128",
-  "buildId": "62f370da-83d9-4174-aa8b-966f6fe0880d",
+  "buildId": "e26655ef-941a-43e5-8589-bb5fdac5055f",
   "status": "success",
   "blenderVersion": "4.5.12",
-  "startedAt": "2026-08-10T14:25:58.648106+00:00",
-  "finishedAt": "2026-08-10T14:26:01.865701+00:00",
+  "startedAt": "2026-08-10T14:51:09.307344+00:00",
+  "finishedAt": "2026-08-10T14:51:11.457888+00:00",
   "stats": {
     "meshCount": 261,
     "materialCount": 8,
@@ -24,7 +24,7 @@
     }
   },
   "hashes": {
-    "house.glb": "04f91ef82bfd501503129c95bbeabb4b08700e89ccdfb1f1835db918890d4a66",
-    "preview.png": "6c8381f9a8a66ab42b13d5d90462f50f8b963c0c7a46aeda70c51d086ce13286"
+    "house.glb": "3234d7507db296a89e4bd6352852cfa70712903c76e226e78452ea0c486cbb4f",
+    "preview.png": "c00b7339fefa56da9fca048d86c4085a5a43adc58798dc897a6f4b12065bbd0b"
   }
 }

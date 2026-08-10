@@ -232,6 +232,28 @@ test('loads and navigates the real house at 390x844', async ({ page }) => {
   expect(mobileLayout.smartControlFitsViewport).toBe(true);
   expect(mobileLayout.meaningfulCanvasHeight).toBeGreaterThanOrEqual(295);
 
+  const scenePresets = ['home', 'away', 'cinema', 'sleep'];
+  for (const preset of scenePresets) {
+    const button = page.locator(`.mode-btn[data-mode="${preset}"]`);
+    await expect(button).toBeVisible();
+    const bounds = await button.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+  }
+
+  const initialPower = await page.locator('#stat-power').textContent();
+  const awayPreset = page.locator('.mode-btn[data-mode="away"]');
+  const livingTv = page.locator('.sidebar-right .device-card').filter({
+    hasText: '客厅 75寸 8K 智能电视'
+  });
+  await awayPreset.click();
+  await expect(awayPreset).toHaveClass(/\bactive\b/);
+  await expect(page.locator('.mode-btn[data-mode="home"]')).not.toHaveClass(/\bactive\b/);
+  await expect(livingTv).not.toHaveClass(/\bon\b/);
+  await expect(livingTv.locator('.device-meta .sub')).toContainText('已关闭');
+  await expect.poll(() => page.locator('#stat-power').textContent()).not.toBe(initialPower);
+
   await page.locator('.sidebar-right .device-card').first().click();
   await expect(page.locator('#device-modal-overlay')).toBeVisible();
   await page.locator('#modal-close-btn').click();

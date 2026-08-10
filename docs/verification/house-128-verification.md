@@ -4,9 +4,9 @@ Verified on 2026-08-10 in `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.wor
 
 ## Result
 
-Task 13 now drives a real `build_house` request through the default MCP STDIO smoke, checks `get_build_status`, and leaves the successful build atomically published at `public/models/house-128`. Visual QA found and resolved three load-bearing defects before final verification: a Blender preview-only sun leaked into the GLB at intensity `1502.600032567978`, the EffectComposer chain lacked its final output transform, and room navigation retained an incompatible whole-house near plane. The 390x844 controls were also reduced to scrollable docks that preserve a measured 339 px unobstructed model region with selection visible.
+Task 13 now drives a real `build_house` request through the default MCP STDIO smoke, checks `get_build_status`, and leaves the successful build atomically published at `public/models/house-128`. Visual QA found and resolved three load-bearing defects before final verification: a Blender preview-only sun leaked into the GLB at intensity `1502.600032567978`, the EffectComposer chain lacked its final output transform, and room navigation retained an incompatible whole-house near plane. The 390x844 controls use scrollable docks that preserve a measured 339 px unobstructed model region with selection visible, while a compact header keeps all four production scene presets accessible.
 
-The fixed visual publication was `e42f05f6-f6fa-4c61-a11d-1f48c1b33abd`. The one post-fix aggregate run subsequently published final build `62f370da-83d9-4174-aa8b-966f6fe0880d`; its final public GLB is byte-identical to the successful build artifact.
+The fixed visual publication was `e42f05f6-f6fa-4c61-a11d-1f48c1b33abd`. The review-round aggregate run subsequently published final build `e26655ef-941a-43e5-8589-bb5fdac5055f`; its final public GLB is byte-identical to the successful build artifact.
 
 ## Current logic, data flow, and impact
 
@@ -82,6 +82,22 @@ Minimal GREEN changes and evidence:
 
 The deferred Task 8 preview-light warning is resolved by the export regression and independent GLB parse.
 
+## Review fix round 1: mobile scene presets
+
+Review identified that the initial compact mobile layout set `.scene-modes` to `display: none`, making the Home, Away, Cinema, and Sleep production controls unreachable at 390x844.
+
+Focused RED:
+
+- `npm run test:e2e -- --grep "390x844" --reporter=line` failed on `.mode-btn[data-mode="home"]`;
+- Playwright resolved the real button in the DOM but repeatedly received `hidden` from `toBeVisible()`.
+
+Focused GREEN after the minimal compact-header change:
+
+- all four preset buttons are visible and each bounding box remains within x=0..390;
+- clicking Away transfers the active state from Home to Away;
+- the production `DeviceStore.setMode('away')` effect is observed through the real control panel: the living-room television loses `on`, shows `已关闭`, and total power changes;
+- the same 390x844 test retains the existing document/header/toolbar/device/room/entity gates and at least 295 px of meaningful canvas.
+
 ## Canonical artifact verification
 
 The fixed visual-QA publication established the following geometry and no-preview-light behavior:
@@ -104,27 +120,29 @@ Final aggregate publication:
 
 | Check | Final result |
 | --- | --- |
-| build ID/status | `62f370da-83d9-4174-aa8b-966f6fe0880d` / `success` |
+| build ID/status | `e26655ef-941a-43e5-8589-bb5fdac5055f` / `success` |
 | exterior area | `128.01000000000002` m² |
 | bedrooms / bathrooms | `3 / 2` |
 | required purposes | balcony, bathroom, bedroom, circulation, dining, foyer, kitchen, living |
 | GLB size | `1,182,284` bytes; below 20 MiB |
 | mesh / material / triangles | `261 / 8 / 16,102`; below 150,000 |
 | preview | `1280 × 720` PNG |
-| GLB SHA-256 | `04f91ef82bfd501503129c95bbeabb4b08700e89ccdfb1f1835db918890d4a66` |
-| preview SHA-256 | `6c8381f9a8a66ab42b13d5d90462f50f8b963c0c7a46aeda70c51d086ce13286` |
+| GLB SHA-256 | `3234d7507db296a89e4bd6352852cfa70712903c76e226e78452ea0c486cbb4f` |
+| preview SHA-256 | `c00b7339fefa56da9fca048d86c4085a5a43adc58798dc897a6f4b12065bbd0b` |
 | GLB extensions | `KHR_materials_transmission`; no `KHR_lights_punctual` or `Preview*` nodes |
 | hash/identity checks | both manifest hashes, latest project/build/status, and public manifest match |
 | public GLB | byte-identical to final successful build GLB |
 
 Final absolute artifact paths:
 
-- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/62f370da-83d9-4174-aa8b-966f6fe0880d/house.glb`
-- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/62f370da-83d9-4174-aa8b-966f6fe0880d/preview.png`
-- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/62f370da-83d9-4174-aa8b-966f6fe0880d/manifest.json`
+- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/e26655ef-941a-43e5-8589-bb5fdac5055f/house.glb`
+- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/e26655ef-941a-43e5-8589-bb5fdac5055f/preview.png`
+- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/e26655ef-941a-43e5-8589-bb5fdac5055f/manifest.json`
 - `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/public/models/house-128/house.glb`
 
 ## Aggregate verification
+
+Complete unedited command output is tracked in [`npm-run-verify.log`](./npm-run-verify.log).
 
 The exact configured command is:
 
@@ -139,8 +157,8 @@ The earlier pre-visual run exited 0, but subsequent screenshot inspection correc
 - Blender: 36 tests passed under Blender 4.5.12 LTS;
 - MCP Vitest: 9 files, 74 tests passed;
 - MCP TypeScript typecheck and build: passed;
-- STDIO smoke: 11 tools, validation passed, real build `62f370da-83d9-4174-aa8b-966f6fe0880d` published, status matched;
-- Playwright: 4 tests passed, including the PBR pixel-distribution and 390x844 layout gates.
+- STDIO smoke: 11 tools, validation passed, real build `e26655ef-941a-43e5-8589-bb5fdac5055f` published, status matched;
+- Playwright: 4 tests passed, including the PBR pixel-distribution and 390x844 layout/scene-preset gates.
 
 Blender identity:
 
@@ -162,12 +180,14 @@ Both tracked PNGs are production Playwright screenshot output from the fixed rea
 | Viewport | Screenshot | Visibility/navigation/selection | Layout and errors |
 | --- | --- | --- | --- |
 | 1440 × 900 | `docs/verification/house-128-desktop-1440x900.png` | Living-room walls, wood, TV, sofa, tables, and dining furniture are distinguishable. Living changed target from `[1.049999785103012, 1.4000000357627869, 0.9000001633155412]` to `[0.25, 0.31450000405311584, 2.5660625137388706]`. `sofa-living` selection panel shows furniture / living / `2.32 × 0.54 × 0.55 m`. | Exact size; document width 1440; no horizontal overflow; no console/page errors. |
-| 390 × 844 | `docs/verification/house-128-mobile-390x844.png` | The same Living navigation and selection succeed; colored model and furniture remain visible across the central canvas. | Exact size; document width 390; header and toolbar contents fit; upper dock bottom 258, entity top 597, leaving 339 px; entity bottom 698 and device dock top 706 do not overlap; no console/page errors. |
+| 390 × 844 | `docs/verification/house-128-mobile-390x844.png` | Home, Away, Cinema, and Sleep are simultaneously visible (x=65..369). Away became active and turned the living TV off/changed power through production state, then Home was restored before the same Living navigation and `sofa-living` selection; colored model and furniture remain visible across the central canvas. | Exact size; document width 390; header and toolbar contents fit; upper dock bottom 258, entity top 597, leaving 339 px; entity bottom 698 and device dock top 706 do not overlap; no console/page/request errors. |
 
 Screenshot SHA-256 values:
 
-- desktop: `9c5da1b9cbbb9856516543217c3e015c7c6beb90c40e8d9d1ef329f0552d5f04`
-- mobile: `117b9fdd31af4c9e7384ff0464b6e97eb7c1c33d87c3fc91be8a3a2f370cfdc2`
+- desktop: `571e01b730e947f616d160c9ae3a91ffd47cda9d08db5c0304f2deca069b7b58`
+- mobile: `4f0d84865309231d96db174c2bf2932fbc56cfa27a36b1051ec5d4c9c5338455`
+
+Full-screenshot color distributions remained material-diverse after the mobile header fix: desktop `nearWhiteRatio=0.006549839253386603`, `materialColorRatio=0.29317041481990136`; mobile `nearWhiteRatio=0.004341924206924765`, `materialColorRatio=0.2975659191490944`.
 
 ## Codex MCP registration
 
@@ -186,7 +206,7 @@ oh-my-home-blender
 
 The global registration intentionally targets the stable main-worktree path. Task 13 smoke runs this worktree's compiled server; the stable path receives it only after controller merge. No global configuration was rewritten.
 
-## Commit lineage through Task 12
+## Commit lineage through Task 13
 
 - Task 1: `527b402d7bef03c4b90b281dae60701fe7b35049`, `364590e5345f490a7f915149cb09c8bd40671bfd`
 - Task 2: `e776a4d6fd77fc3f03ceb4330b4c2dacf146382b`, `4ddc138ad8d297dcaf3e744792cd3b98e379633d`
@@ -200,6 +220,7 @@ The global registration intentionally targets the stable main-worktree path. Tas
 - Task 10: `4e35a1fb82862db17d3138c193a943c6009e7c10`
 - Task 11: `5934b3247d7f83fcdafce810c96f7607c439db24`, `67629699ee495b085e3fc8a3cf6b69bc97de5f03`
 - Task 12: `5e305af3cb83669c65fd7f6657e8fc5f493c0c20`, `c2d7600f98117bfa03557cf936e6dbf2bf5a5509`
+- Task 13: `ff461f7b0d8a0612e6525aef8737cbbdca80097e`
 
 ## Remaining warnings
 
