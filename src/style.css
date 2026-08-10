@@ -550,8 +550,87 @@ body, html {
 }
 
 @media (max-width: 600px) {
+  #ui-overlay {
+    display: block;
+    padding: 8px;
+  }
+
+  .app-header {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    left: 8px;
+    height: 56px;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 0 12px;
+    overflow-x: auto;
+  }
+
+  .header-brand,
+  .scene-modes,
+  .header-stats {
+    flex: 0 0 auto;
+  }
+
+  .view-toolbar {
+    top: 72px;
+    right: 8px;
+    left: 8px;
+    justify-content: flex-start;
+    overflow-x: auto;
+    transform: none;
+  }
+
+  .view-toolbar > * {
+    flex: 0 0 auto;
+  }
+
+  .sidebar-left,
+  .sidebar-right {
+    position: absolute;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    padding: 14px;
+  }
+
+  .sidebar-left {
+    top: 126px;
+    max-height: calc(50vh - 70px);
+    gap: 12px;
+  }
+
+  .sidebar-right {
+    bottom: 8px;
+    height: 220px;
+    max-height: none;
+  }
+
+  .device-info,
+  .device-meta {
+    min-width: 0;
+  }
+
+  .device-meta .name,
+  .device-meta .sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .toggle-switch {
+    flex: 0 0 auto;
+  }
+
   .entity-panel {
     bottom: 12px;
+  }
+
+  .device-modal {
+    width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
   }
 
   .entity-metadata {
@@ -757,6 +836,10 @@ body, html {
   gap: 12px;
   border-color: rgba(244, 63, 94, 0.65);
   pointer-events: auto;
+}
+
+.house-load-error[hidden] {
+  display: none;
 }
 
 .house-load-error button {
