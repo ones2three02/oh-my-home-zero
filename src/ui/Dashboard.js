@@ -1,10 +1,12 @@
 import { createIcons, icons } from 'lucide';
 
 export class Dashboard {
-  constructor(store, sceneManager, deviceManager) {
+  constructor(store, sceneManager, deviceManager, houseLoader, roomNavigator) {
     this.store = store;
     this.sceneManager = sceneManager;
     this.deviceManager = deviceManager;
+    this.houseLoader = houseLoader;
+    this.roomNavigator = roomNavigator;
 
     this.initUI();
     this.bindEvents();
@@ -44,34 +46,21 @@ export class Dashboard {
     });
 
     // 3. Room Selector Chips
-    document.querySelectorAll('.room-chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        document.querySelectorAll('.room-chip').forEach(c => c.classList.remove('active'));
-        chip.classList.add('active');
+    document.getElementById('room-list')?.addEventListener('click', event => {
+      const chip = event.target.closest('.room-chip');
+      if (!chip) return;
+      document.querySelectorAll('.room-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
 
-        const roomKey = chip.dataset.room;
-        this.store.currentRoomFilter = roomKey;
-        this.store.notify('room_filter_changed', { room: roomKey });
+      const roomKey = chip.dataset.room;
+      this.store.currentRoomFilter = roomKey;
+      this.store.notify('room_filter_changed', { room: roomKey });
 
-        // Smooth camera focus to specific room
-        if (roomKey !== 'all' && this.deviceManager.scene.children) {
-          const roomCenters = {
-            living: { x: 1.2, y: 0.5, z: 2.5 },
-            dining: { x: 1.2, y: 0.5, z: -1.8 },
-            master_bed: { x: -3.15, y: 0.5, z: 2.25 },
-            bed1: { x: -3.3, y: 0.5, z: -5.1 },
-            bed2: { x: 1.65, y: 0.5, z: -5.1 },
-            kitchen: { x: 4.05, y: 0.5, z: -4.8 },
-            balcony: { x: 0.75, y: 0.5, z: 5.85 }
-          };
-          const pos = roomCenters[roomKey];
-          if (pos) {
-            this.sceneManager.setCameraView('first_person', pos);
-          }
-        } else {
-          this.sceneManager.setCameraView('axonometric');
-        }
-      });
+      if (roomKey === 'all') {
+        this.resetHouseView();
+      } else {
+        this.roomNavigator.focusRoom(roomKey);
+      }
     });
 
     // 4. Hotspots Toggle
@@ -88,7 +77,7 @@ export class Dashboard {
     const resetBtn = document.getElementById('btn-reset-cam');
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
-        this.sceneManager.setCameraView('axonometric');
+        this.resetHouseView();
       });
     }
 
@@ -107,6 +96,41 @@ export class Dashboard {
       this.store.toggleAllCurtains();
       this.showToast('已调控全屋窗帘');
     });
+  }
+
+  setRoomIds(roomIds) {
+    const roomList = document.getElementById('room-list');
+    if (!roomList) return;
+
+    const allRooms = document.createElement('button');
+    allRooms.type = 'button';
+    allRooms.className = 'room-chip active';
+    allRooms.dataset.room = 'all';
+    allRooms.textContent = '全屋视图';
+
+    const roomButtons = Array.from(new Set(roomIds))
+      .sort((left, right) => left.localeCompare(right))
+      .map(roomId => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'room-chip';
+        button.dataset.room = roomId;
+        button.textContent = roomId
+          .split(/[-_]/)
+          .filter(Boolean)
+          .map(part => part[0].toUpperCase() + part.slice(1))
+          .join(' ');
+        return button;
+      });
+
+    roomList.replaceChildren(allRooms, ...roomButtons);
+  }
+
+  resetHouseView() {
+    if (this.houseLoader.root) {
+      return this.sceneManager.fitToObject(this.houseLoader.root, 'axonometric');
+    }
+    return false;
   }
 
   updateStats() {

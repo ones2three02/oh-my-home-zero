@@ -491,6 +491,78 @@ body, html {
   display: none;
 }
 
+/* Blender entity selection details */
+.entity-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 110;
+  width: min(440px, calc(100vw - 32px));
+  padding: 16px 18px;
+  transform: translateX(-50%);
+}
+
+.entity-panel.hidden {
+  display: none;
+}
+
+.entity-panel-heading {
+  margin-bottom: 4px;
+  color: var(--accent-blue);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.entity-panel h2 {
+  overflow: hidden;
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entity-metadata {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 1.6fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.entity-metadata div {
+  min-width: 0;
+}
+
+.entity-metadata dt {
+  color: var(--text-dim);
+  font-size: 0.68rem;
+}
+
+.entity-metadata dd {
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--text-main);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .entity-panel {
+    bottom: 12px;
+  }
+
+  .entity-metadata {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .entity-metadata div:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .tooltip-header {
   display: flex;
   align-items: center;

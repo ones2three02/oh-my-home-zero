@@ -128,13 +128,6 @@
           </h2>
           <div class="room-selector-list" id="room-list">
             <button class="room-chip active" data-room="all">全屋视图</button>
-            <button class="room-chip" data-room="living">客厅 (20.5m²)</button>
-            <button class="room-chip" data-room="dining">餐厅 (13.4m²)</button>
-            <button class="room-chip" data-room="master_bed">主卧套房 (16.8m²)</button>
-            <button class="room-chip" data-room="bed1">次卧1 (11.2m²)</button>
-            <button class="room-chip" data-room="bed2">次卧2 (10.1m²)</button>
-            <button class="room-chip" data-room="kitchen">厨房 (7.0m²)</button>
-            <button class="room-chip" data-room="balcony">阳台 (7.6m²)</button>
           </div>
         </div>
 
@@ -180,6 +173,16 @@
         </div>
         <div class="tooltip-detail">点击进行智能调控</div>
       </div>
+
+      <aside id="entity-panel" class="entity-panel glass-panel hidden" aria-live="polite">
+        <div class="entity-panel-heading">已选户型实体</div>
+        <h2 id="entity-name">未选择</h2>
+        <dl class="entity-metadata">
+          <div><dt>类型</dt><dd id="entity-type">—</dd></div>
+          <div><dt>房间</dt><dd id="entity-room">—</dd></div>
+          <div><dt>尺寸</dt><dd id="entity-dimensions">—</dd></div>
+        </dl>
+      </aside>
 
       <!-- Device Control Modal Dialog -->
       <div id="device-modal-overlay" class="modal-overlay hidden">

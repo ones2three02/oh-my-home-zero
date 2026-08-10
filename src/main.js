@@ -4,11 +4,15 @@ import { SceneManager } from './3d/SceneManager.js';
 import { HouseLoader } from './3d/HouseLoader.js';
 import { RoomNavigator } from './3d/RoomNavigator.js';
 import { DeviceManager } from './3d/DeviceManager.js';
-import { RaycasterManager } from './3d/RaycasterManager.js';
+import { InteractionManager } from './3d/InteractionManager.js';
+import { SelectionHighlighter } from './3d/SelectionHighlighter.js';
 
 import { ControlPanel } from './ui/ControlPanel.js';
 import { Dashboard } from './ui/Dashboard.js';
 import { DeviceDialog } from './ui/DeviceDialog.js';
+import { EntityPanel } from './ui/EntityPanel.js';
+
+const HOUSE_MODEL_URL = '/models/house-128/house.glb';
 
 export class App {
   constructor() {
@@ -31,16 +35,19 @@ export class App {
 
     // 5. UI Modal Dialog
     this.deviceDialog = new DeviceDialog(this.store);
+    this.entityPanel = new EntityPanel(document.getElementById('entity-panel'));
+    this.selectionHighlighter = new SelectionHighlighter(this.sceneManager.scene);
 
-    // 6. Raycaster Manager (Click 3D Device -> Open Modal)
-    this.raycasterManager = new RaycasterManager(
-      this.sceneManager,
-      this.deviceManager,
-      this.store,
-      (deviceId) => {
-        this.deviceDialog.open(deviceId);
-      }
-    );
+    // 6. One interaction path for devices first, then Blender entities.
+    this.interactionManager = new InteractionManager({
+      sceneManager: this.sceneManager,
+      deviceManager: this.deviceManager,
+      houseLoader: this.houseLoader,
+      store: this.store,
+      onDeviceClick: deviceId => this.deviceDialog.open(deviceId),
+      onEntityClick: entityId => this.selectEntity(entityId),
+      onClearSelection: () => this.clearEntitySelection()
+    });
 
     // 7. Control Panel (Right Sidebar List)
     this.controlPanel = new ControlPanel(
@@ -52,7 +59,13 @@ export class App {
     );
 
     // 8. Dashboard UI Controller (Header Modes, Views, Room Filters)
-    this.dashboard = new Dashboard(this.store, this.sceneManager, this.deviceManager);
+    this.dashboard = new Dashboard(
+      this.store,
+      this.sceneManager,
+      this.deviceManager,
+      this.houseLoader,
+      this.roomNavigator
+    );
 
     // 9. Register Animation Loop
     this.sceneManager.addAnimCallback((time) => {
@@ -61,9 +74,10 @@ export class App {
 
     // Start Rendering
     this.animate = this.animate.bind(this);
-    requestAnimationFrame(this.animate);
-
-    void this.loadHouse();
+    this.installTestHook();
+    void this.loadHouse().finally(() => {
+      requestAnimationFrame(this.animate);
+    });
   }
 
   createHouseLoadError() {
@@ -86,11 +100,19 @@ export class App {
   async loadHouse() {
     if (this.houseLoadPromise) return this.houseLoadPromise;
 
+    this.modelLoadedAt = null;
     this.houseLoadError.hidden = true;
     const attempt = (async () => {
       try {
-        const root = await this.houseLoader.load('/models/house-128/house.glb');
+        const root = await this.houseLoader.load(HOUSE_MODEL_URL);
+        this.modelLoadedAt = performance.now();
         this.sceneManager.fitToObject(root, 'axonometric');
+        const roomIds = Array.from(new Set(
+          Array.from(this.houseLoader.getEntityObjects().values())
+            .map(object => object.userData.roomId)
+            .filter(Boolean)
+        ));
+        this.dashboard.setRoomIds(roomIds);
         return root;
       } catch (error) {
         console.error('Failed to load the house GLB', error);
@@ -107,6 +129,50 @@ export class App {
         this.houseLoadPromise = null;
       }
     }
+  }
+
+  selectEntity(entityId) {
+    const entity = this.houseLoader.getEntity(entityId);
+    if (!entity) {
+      this.clearEntitySelection();
+      return false;
+    }
+    this.selectionHighlighter.highlight(entity);
+    this.entityPanel.show(entity);
+    return true;
+  }
+
+  clearEntitySelection() {
+    this.selectionHighlighter.clear();
+    this.entityPanel.clear();
+  }
+
+  installTestHook() {
+    const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
+    if (!localHosts.has(window.location.hostname)) return;
+
+    const app = this;
+    window.__OH_MY_HOME_TEST__ = {
+      selectEntity(entityId) {
+        return app.selectEntity(entityId);
+      },
+      getCameraTarget() {
+        return app.sceneManager.controls.target.toArray();
+      },
+      get modelLoadedAt() {
+        return app.houseLoader.root?.userData.loaded ? app.modelLoadedAt : null;
+      },
+      getModelResourceTiming() {
+        const resourceUrl = new URL(HOUSE_MODEL_URL, window.location.origin).href;
+        const entries = performance.getEntriesByName(resourceUrl, 'resource');
+        const entry = entries.at(-1);
+        if (!entry) return null;
+        return entry.toJSON?.() ?? {
+          name: entry.name,
+          responseEnd: entry.responseEnd
+        };
+      }
+    };
   }
 
   animate(time) {

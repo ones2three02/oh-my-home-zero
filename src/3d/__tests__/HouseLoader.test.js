@@ -169,18 +169,40 @@ describe('HouseLoader', () => {
     expect(loader.getEntityObjects().size).toBe(0);
   });
 
-  test('rejects duplicate entity IDs instead of silently overwriting the unique index', async () => {
+  test('uses the first node as the stable representative for a split logical entity', async () => {
     const gltfScene = new THREE.Group();
     const root = new THREE.Group();
     root.name = 'HouseRoot';
-    root.add(makeEntity({ entityId: 'duplicate', roomId: 'living' }));
-    root.add(makeEntity({ entityId: 'duplicate', roomId: 'dining' }));
+    const firstSegment = makeEntity({ entityId: 'split-wall', entityType: 'wall', roomId: 'living', x: -2 });
+    const secondSegment = makeEntity({ entityId: 'split-wall', entityType: 'wall', roomId: 'living', x: 2 });
+    root.add(firstSegment, secondSegment);
     gltfScene.add(root);
     const loader = new HouseLoader(new THREE.Scene(), {
       loadAsync: vi.fn().mockResolvedValue(makeGltf(gltfScene))
     });
 
-    await expect(loader.load('/duplicates.glb')).rejects.toThrow(/duplicate/i);
-    expect(root.userData.loaded).not.toBe(true);
+    await expect(loader.load('/split-wall.glb')).resolves.toBe(root);
+    expect(loader.getEntity('split-wall')).toBe(firstSegment);
+    expect(loader.getEntityObjects().size).toBe(1);
+    expect(loader.getRoomObjects('living')).toEqual([firstSegment, secondSegment]);
+  });
+
+  test.each([
+    ['entityType', { entityType: 'furniture', roomId: 'living' }],
+    ['roomId', { entityType: 'wall', roomId: 'dining' }]
+  ])('rejects conflicting %s metadata for one logical entity ID', async (_field, conflict) => {
+    const gltfScene = new THREE.Group();
+    const root = new THREE.Group();
+    root.name = 'HouseRoot';
+    root.add(makeEntity({ entityId: 'conflict', entityType: 'wall', roomId: 'living' }));
+    root.add(makeEntity({ entityId: 'conflict', ...conflict }));
+    gltfScene.add(root);
+    const loader = new HouseLoader(new THREE.Scene(), {
+      loadAsync: vi.fn().mockResolvedValue(makeGltf(gltfScene))
+    });
+
+    await expect(loader.load('/conflict.glb')).rejects.toThrow();
+    expect(loader.root).toBeNull();
+    expect(loader.getEntityObjects().size).toBe(0);
   });
 });

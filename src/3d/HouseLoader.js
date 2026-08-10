@@ -38,10 +38,16 @@ export class HouseLoader {
     root.traverse(object => {
       const { entityId, roomId } = object.userData;
       if (entityId) {
-        if (nextEntityObjects.has(entityId)) {
-          throw new Error(`Duplicate entityId in house GLB: ${entityId}`);
+        const representative = nextEntityObjects.get(entityId);
+        if (representative) {
+          for (const property of ['entityType', 'roomId']) {
+            if (representative.userData[property] !== object.userData[property]) {
+              throw new Error(`Conflicting ${property} for entityId in house GLB: ${entityId}`);
+            }
+          }
+        } else {
+          nextEntityObjects.set(entityId, object);
         }
-        nextEntityObjects.set(entityId, object);
       }
 
       if (roomId) {
