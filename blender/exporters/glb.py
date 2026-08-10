@@ -68,7 +68,9 @@ def export_glb(output_path):
         export_keep_originals=False,
         export_materials="EXPORT",
         export_cameras=False,
-        export_lights=True,
+        # Preview lighting belongs only to preview.png. Exporting it bakes a
+        # high-intensity KHR light into the web asset and washes out PBR colors.
+        export_lights=False,
         export_animations=False,
         use_selection=True,
         use_visible=True,

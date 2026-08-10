@@ -61,6 +61,8 @@ describe('RoomNavigator', () => {
     const { loader } = makeLoadedHouse();
     await loader.load('/house.glb');
     const sceneManager = makeSceneManager();
+    sceneManager.camera.near = 12;
+    sceneManager.camera.updateProjectionMatrix();
     const navigator = new RoomNavigator(loader, sceneManager);
 
     expect(navigator.focusRoom('living')).toBe(true);
@@ -68,6 +70,8 @@ describe('RoomNavigator', () => {
 
     expect(sceneManager.controls.target.toArray()).toEqual([5, 1, -3]);
     expect(sceneManager.camera.position.equals(new THREE.Vector3(20, 20, 20))).toBe(false);
+    expect(sceneManager.camera.near).toBeLessThan(12);
+    expect(sceneManager.camera.far).toBeGreaterThan(sceneManager.camera.near);
   });
 
   test('does not move the camera for an unknown room', async () => {

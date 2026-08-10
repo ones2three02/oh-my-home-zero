@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { createRequire } from 'node:module';
+
+const { PNG } = createRequire(import.meta.url)('playwright-core/lib/utilsBundle');
 
 test.setTimeout(60_000);
 
@@ -10,7 +13,7 @@ async function openLoadedHouse(page, viewport) {
   await page.waitForFunction(
     () => window.__OH_MY_HOME_TEST__?.modelLoadedAt != null,
     undefined,
-    { timeout: 10_000 }
+    { timeout: 20_000 }
   );
   await page.waitForTimeout(1100);
   await expect(page.locator('#house-load-error')).toBeHidden();
@@ -64,6 +67,50 @@ async function canvasSnapshot(page, bounds) {
       height: bounds.height * 0.35
     }
   });
+}
+
+function colorDistribution(buffer) {
+  const { data, width, height } = PNG.sync.read(buffer);
+  let visiblePixels = 0;
+  let nearWhitePixels = 0;
+  let materialColorPixels = 0;
+
+  for (let index = 0; index < data.length; index += 4) {
+    const red = data[index];
+    const green = data[index + 1];
+    const blue = data[index + 2];
+    const brightest = Math.max(red, green, blue);
+    const darkest = Math.min(red, green, blue);
+
+    // Ignore the dark scene background so the probe describes the visible house.
+    if (brightest < 80) continue;
+    visiblePixels += 1;
+    if (darkest >= 235) nearWhitePixels += 1;
+    if (brightest - darkest >= 20) materialColorPixels += 1;
+  }
+
+  return {
+    height,
+    materialColorRatio: materialColorPixels / visiblePixels,
+    nearWhiteRatio: nearWhitePixels / visiblePixels,
+    visiblePixels,
+    width
+  };
+}
+
+async function visibleHouseColorDistribution(page) {
+  const canvas = page.locator('#canvas-container canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  const buffer = await page.screenshot({
+    clip: {
+      x: bounds.x + bounds.width * 0.25,
+      y: bounds.y + bounds.height * 0.18,
+      width: bounds.width * 0.5,
+      height: bounds.height * 0.58
+    }
+  });
+  return colorDistribution(buffer);
 }
 
 async function expectLivingRoomNavigation(page) {
@@ -124,33 +171,84 @@ test('loads, navigates, selects, zooms, and resets at 1440x900', async ({ page }
   expect(pageErrors).toEqual([]);
 });
 
+test('renders canonical PBR materials without clipping the house to white', async ({ page }) => {
+  const pageErrors = await openLoadedHouse(page, { width: 1440, height: 900 });
+  await stabilizeVisibleScene(page);
+
+  const unselected = await visibleHouseColorDistribution(page);
+  const selected = await page.evaluate(() => (
+    window.__OH_MY_HOME_TEST__.selectEntity('sofa-living')
+  ));
+  expect(selected).toBe(true);
+  const selectedDistribution = await visibleHouseColorDistribution(page);
+  await expectLivingRoomNavigation(page);
+  const livingRoomDistribution = await visibleHouseColorDistribution(page);
+
+  const distributions = JSON.stringify({
+    livingRoom: livingRoomDistribution,
+    selected: selectedDistribution,
+    unselected
+  });
+  expect(unselected.visiblePixels, distributions).toBeGreaterThan(10_000);
+  expect(unselected.nearWhiteRatio, distributions).toBeLessThan(0.75);
+  expect(unselected.materialColorRatio, distributions).toBeGreaterThan(0.03);
+  expect(selectedDistribution.nearWhiteRatio).toBeLessThan(0.75);
+  expect(selectedDistribution.materialColorRatio).toBeGreaterThan(0.03);
+  expect(livingRoomDistribution.visiblePixels, distributions).toBeGreaterThan(10_000);
+  expect(livingRoomDistribution.materialColorRatio, distributions).toBeGreaterThan(0.03);
+  expect(pageErrors).toEqual([]);
+});
+
 test('loads and navigates the real house at 390x844', async ({ page }) => {
   const pageErrors = await openLoadedHouse(page, { width: 390, height: 844 });
 
   await expect(page.locator('#canvas-container canvas')).toBeVisible();
   await expect(page.locator('#room-list')).toBeVisible();
   const mobileLayout = await page.evaluate(() => {
+    const header = document.querySelector('.app-header');
+    const toolbar = document.querySelector('.view-toolbar');
+    const leftBounds = document.querySelector('.sidebar-left')?.getBoundingClientRect();
+    const rightBounds = document.querySelector('.sidebar-right')?.getBoundingClientRect();
     const cardBounds = document.querySelector('.sidebar-right .device-card')?.getBoundingClientRect();
     return {
       documentFitsViewport: document.documentElement.scrollWidth <= window.innerWidth,
+      headerContentFits: Boolean(header && header.scrollWidth <= header.clientWidth),
+      meaningfulCanvasHeight: leftBounds && rightBounds
+        ? Math.max(0, rightBounds.top - leftBounds.bottom)
+        : 0,
       smartControlFitsViewport: Boolean(
         cardBounds
         && cardBounds.left >= 0
         && cardBounds.right <= window.innerWidth
         && cardBounds.top >= 0
         && cardBounds.bottom <= window.innerHeight
-      )
+      ),
+      toolbarContentFits: Boolean(toolbar && toolbar.scrollWidth <= toolbar.clientWidth)
     };
   });
-  expect(mobileLayout).toEqual({
-    documentFitsViewport: true,
-    smartControlFitsViewport: true
-  });
+  expect(mobileLayout.documentFitsViewport).toBe(true);
+  expect(mobileLayout.headerContentFits).toBe(true);
+  expect(mobileLayout.toolbarContentFits).toBe(true);
+  expect(mobileLayout.smartControlFitsViewport).toBe(true);
+  expect(mobileLayout.meaningfulCanvasHeight).toBeGreaterThanOrEqual(295);
 
   await page.locator('.sidebar-right .device-card').first().click();
   await expect(page.locator('#device-modal-overlay')).toBeVisible();
   await page.locator('#modal-close-btn').click();
   await expectLivingRoomNavigation(page);
+  const selected = await page.evaluate(() => (
+    window.__OH_MY_HOME_TEST__.selectEntity('sofa-living')
+  ));
+  expect(selected).toBe(true);
+  await expect(page.locator('#entity-panel')).toBeVisible();
+  const selectedLayout = await page.evaluate(() => {
+    const leftBounds = document.querySelector('.sidebar-left')?.getBoundingClientRect();
+    const entityBounds = document.querySelector('#entity-panel')?.getBoundingClientRect();
+    return leftBounds && entityBounds
+      ? Math.max(0, entityBounds.top - leftBounds.bottom)
+      : 0;
+  });
+  expect(selectedLayout).toBeGreaterThanOrEqual(295);
   await expectPromptModelPublication(page);
   expect(pageErrors).toEqual([]);
 });

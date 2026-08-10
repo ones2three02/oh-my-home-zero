@@ -561,29 +561,57 @@ body, html {
     right: 8px;
     left: 8px;
     height: 56px;
-    justify-content: flex-start;
-    gap: 16px;
+    justify-content: center;
     padding: 0 12px;
-    overflow-x: auto;
+    overflow: hidden;
   }
 
-  .header-brand,
+  .header-brand {
+    min-width: 0;
+  }
+
+  .brand-icon {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+  }
+
+  .brand-text {
+    min-width: 0;
+  }
+
+  .brand-text h1,
+  .brand-text .subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .scene-modes,
   .header-stats {
-    flex: 0 0 auto;
+    display: none;
   }
 
   .view-toolbar {
     top: 72px;
     right: 8px;
     left: 8px;
-    justify-content: flex-start;
-    overflow-x: auto;
+    justify-content: center;
+    overflow: hidden;
     transform: none;
   }
 
   .view-toolbar > * {
     flex: 0 0 auto;
+  }
+
+  .view-toolbar .view-btn,
+  .view-toolbar .toggle-btn {
+    padding: 8px 10px;
+  }
+
+  .view-toolbar button span {
+    display: none;
   }
 
   .sidebar-left,
@@ -597,14 +625,96 @@ body, html {
 
   .sidebar-left {
     top: 126px;
-    max-height: calc(50vh - 70px);
+    height: 132px;
+    max-height: none;
     gap: 12px;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 10px;
   }
 
   .sidebar-right {
     bottom: 8px;
-    height: 220px;
+    height: 130px;
     max-height: none;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 10px;
+  }
+
+  .sidebar-left .panel-section {
+    flex: 0 0 auto;
+  }
+
+  .sidebar-left .panel-section:first-child {
+    width: 430px;
+  }
+
+  .sidebar-left .panel-section:nth-child(2) {
+    width: 340px;
+  }
+
+  .sidebar-left .panel-section:last-child {
+    width: 410px;
+  }
+
+  .sidebar-left .section-title,
+  .sidebar-right .section-title {
+    margin-bottom: 6px;
+    font-size: 0.78rem;
+  }
+
+  .env-grid,
+  .quick-toggles,
+  .device-list {
+    flex-direction: row;
+  }
+
+  .env-grid {
+    display: flex;
+  }
+
+  .env-card {
+    flex: 0 0 96px;
+    padding: 7px;
+  }
+
+  .env-card .val {
+    font-size: 1rem;
+  }
+
+  .env-card .sub {
+    display: none;
+  }
+
+  .room-selector-list {
+    max-height: 76px;
+    overflow-y: auto;
+  }
+
+  .quick-toggles {
+    display: flex;
+  }
+
+  .quick-btn {
+    flex: 0 0 125px;
+    padding: 8px 10px;
+  }
+
+  .sidebar-right .panel-header {
+    flex: 0 0 auto;
+    min-width: 210px;
+  }
+
+  .device-list {
+    display: flex;
+  }
+
+  .device-card {
+    flex: 0 0 245px;
+    padding: 8px 10px;
   }
 
   .device-info,
@@ -624,7 +734,8 @@ body, html {
   }
 
   .entity-panel {
-    bottom: 12px;
+    bottom: 146px;
+    padding: 10px 12px;
   }
 
   .device-modal {
@@ -634,11 +745,9 @@ body, html {
   }
 
   .entity-metadata {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .entity-metadata div:last-child {
-    grid-column: 1 / -1;
+    grid-template-columns: 0.8fr 1fr 1.6fr;
+    gap: 8px;
+    margin-top: 6px;
   }
 }
 

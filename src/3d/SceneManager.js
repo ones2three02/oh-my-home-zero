@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export class SceneManager {
   constructor(containerEl) {
@@ -104,6 +105,10 @@ export class SceneManager {
       0.9   // high threshold (only glowing screens/LEDs bloom)
     );
     this.composer.addPass(bloomPass);
+
+    // EffectComposer renders through off-screen targets, so the renderer cannot
+    // apply its tone mapping and output color-space conversion automatically.
+    this.composer.addPass(new OutputPass());
   }
 
   setCameraView(viewType, roomPos = null) {

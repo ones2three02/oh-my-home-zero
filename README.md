@@ -4,11 +4,17 @@ This repository contains the Three.js client and the `@oh-my-home/blender-mcp` s
 
 ## Build and smoke-test the MCP server
 
-From the repository root, compile the server and run a real MCP protocol smoke test. The smoke client starts the compiled `mcp-server/dist/server.js` over stdio, initializes an MCP client, requires the eleven exported tools, and validates `house-128` without launching Blender.
+From the repository root, compile the server and run a real MCP protocol smoke test. The smoke client starts the compiled `mcp-server/dist/server.js` over stdio, initializes an MCP client, requires the eleven exported tools, validates `house-128`, invokes `build_house` through Blender, verifies `get_build_status`, and leaves the successful artifacts atomically published under `public/models/house-128/`.
 
 ```bash
 npm run build --prefix mcp-server
 node mcp-server/scripts/smoke-client.mjs
+```
+
+Run the complete repository verification, including the real Blender publication and browser tests, with:
+
+```bash
+npm run verify
 ```
 
 ## Register the server with Codex

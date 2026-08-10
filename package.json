@@ -10,7 +10,7 @@
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:blender": "node scripts/run-blender-tests.mjs",
-    "verify": "npm run test:unit && npm run build && npm run test:e2e"
+    "verify": "npm run test:unit && npm run build && npm run test:blender && npm test --prefix mcp-server && npm run typecheck --prefix mcp-server && npm run build --prefix mcp-server && node mcp-server/scripts/smoke-client.mjs && npm run test:e2e"
   },
   "dependencies": {
     "lucide": "^0.475.0",

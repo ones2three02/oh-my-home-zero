@@ -250,6 +250,10 @@ class BuildPipelineTests(unittest.TestCase):
             scene = gltf["scenes"][gltf.get("scene", 0)]
             self.assertIn(root_index, scene["nodes"])
             self.assertGreater(len(root.get("children", [])), 0)
+            self.assertNotIn("KHR_lights_punctual", gltf.get("extensionsUsed", []))
+            self.assertFalse(
+                any(node.get("name", "").startswith("Preview") for node in gltf["nodes"])
+            )
             entity_ids = {
                 node.get("extras", {}).get("entityId")
                 for node in gltf["nodes"]
