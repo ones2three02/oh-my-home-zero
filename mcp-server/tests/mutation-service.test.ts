@@ -50,6 +50,28 @@ describe('MutationService', () => {
     }));
   });
 
+  it('returns candidate warnings for a furniture position that drifts just outside its room', async () => {
+    const { service, store } = await createService();
+
+    await expect(service.addFurniture('safe-project', {
+      id: 'chair-warning',
+      catalogId: 'chair',
+      roomId: 'room-1',
+      position: { x: 4.01, y: 0, z: 2 },
+      rotationY: 0,
+      scale: { x: 1, y: 1, z: 1 }
+    })).resolves.toEqual({
+      projectId: 'safe-project',
+      entityId: 'chair-warning',
+      warnings: [
+        'FURNITURE_OUTSIDE_ROOM|entityId=chair-warning|roomId=room-1|outsidePoints=1|maxOutsideDistance=0.0100'
+      ]
+    });
+    await expect(store.readHouse('safe-project')).resolves.toEqual(expect.objectContaining({
+      furniture: expect.arrayContaining([expect.objectContaining({ id: 'chair-warning' })])
+    }));
+  });
+
   it('rejects a duplicate entity id with a reference issue without changing the house', async () => {
     const { root, service } = await createService();
     const housePath = join(root, 'safe-project', 'house.json');

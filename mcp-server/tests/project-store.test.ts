@@ -85,6 +85,19 @@ describe('ProjectStore', () => {
     await expect(store.readHouse('safe-project')).resolves.toEqual(house);
   });
 
+  it('rejects a house.json symlink even when it points to valid JSON outside the projects root', async () => {
+    const root = await createProjectsRoot();
+    const outsideRoot = await createProjectsRoot();
+    const store = new ProjectStore(root);
+    const outsideHousePath = join(outsideRoot, 'outside-house.json');
+    await mkdir(store.resolveProjectDir('safe-project'), { recursive: true });
+    await writeFile(outsideHousePath, `${JSON.stringify(validHouse(), null, 2)}\n`);
+    await rm(join(store.resolveProjectDir('safe-project'), 'house.json'), { force: true });
+    await symlink(outsideHousePath, join(store.resolveProjectDir('safe-project'), 'house.json'));
+
+    await expect(store.readHouse('safe-project')).rejects.toThrow(/house|regular|symbolic|resource|unsafe/i);
+  });
+
   it('persists the snapshot that was validated before the first await', async () => {
     const root = await createProjectsRoot();
     const store = new ProjectStore(root);

@@ -11,14 +11,41 @@
     "toolResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["ok", "projectId", "entityId", "buildId", "warnings", "artifacts"],
+      "required": ["ok", "projectId", "entityId", "buildId", "warnings", "artifacts", "error"],
       "properties": {
         "ok": { "type": "boolean" },
         "projectId": { "type": "string" },
         "entityId": { "type": ["string", "null"] },
         "buildId": { "type": ["string", "null"] },
         "warnings": { "type": "array", "items": { "type": "string" } },
-        "artifacts": { "type": "array", "items": { "type": "string" } }
+        "artifacts": { "type": "array", "items": { "type": "string" } },
+        "error": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code", "message"],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "SCHEMA_INVALID",
+                    "REFERENCE_INVALID",
+                    "GEOMETRY_INVALID",
+                    "RESOURCE_INVALID",
+                    "BUILD_BUSY",
+                    "BLENDER_FAILED",
+                    "BUILD_TIMEOUT",
+                    "EXPORT_INVALID"
+                  ]
+                },
+                "message": { "type": "string" },
+                "path": { "type": "string" },
+                "entityId": { "type": "string" }
+              }
+            }
+          ]
+        }
       }
     },
     "create_roomInput": { "type": "object", "additionalProperties": false, "required": ["projectId", "room"], "properties": { "projectId": { "type": "string" }, "room": { "$ref": "https://oh-my-home.local/schemas/house.schema.json#/$defs/room" } } },

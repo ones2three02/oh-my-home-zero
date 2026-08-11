@@ -9,6 +9,7 @@ import {
   type ValidatedBuildArtifactBytes
 } from './artifact-validator.js';
 import type { BlenderRunnerLike } from './blender-runner.js';
+import { calculateHouseWarnings } from './domain/house-warnings.js';
 import type { HouseDocument } from './domain/types.js';
 import { HouseValidationError, ProjectStore } from './project-store.js';
 
@@ -110,8 +111,8 @@ export class BuildService {
   }
 
   async validateHouse(projectId: string): Promise<HouseValidationResult> {
-    await this.readProjectHouse(projectId);
-    return { projectId, warnings: [] };
+    const house = await this.readProjectHouse(projectId);
+    return { projectId, warnings: calculateHouseWarnings(house) };
   }
 
   async buildHouse(projectId: string): Promise<BuildResult> {
@@ -119,8 +120,9 @@ export class BuildService {
     return this.withProjectLock(projectId, async () => {
       await this.recoverProjectTransaction(projectId);
       const house = await this.readProjectHouse(projectId);
+      const warnings = calculateHouseWarnings(house);
       const snapshot = Buffer.from(`${JSON.stringify(house, null, 2)}\n`, 'utf8');
-      return this.executeBuild(projectId, randomUUID(), snapshot);
+      return this.executeBuild(projectId, randomUUID(), snapshot, warnings);
     });
   }
 
@@ -160,7 +162,12 @@ export class BuildService {
     }
   }
 
-  private async executeBuild(projectId: string, buildId: string, snapshot: Buffer): Promise<BuildResult> {
+  private async executeBuild(
+    projectId: string,
+    buildId: string,
+    snapshot: Buffer,
+    warnings: string[]
+  ): Promise<BuildResult> {
     const projectBuildRoot = join(this.repositoryRoot, 'build', projectId);
     this.assertRepositoryPath(projectBuildRoot, 'project build directory');
     await this.ensureDirectory(join(this.repositoryRoot, 'build'));
@@ -200,7 +207,7 @@ export class BuildService {
         projectId,
         buildId,
         status: 'success',
-        warnings: [],
+        warnings,
         artifacts: [
           `build/${projectId}/${buildId}/house.glb`,
           `build/${projectId}/${buildId}/preview.png`,

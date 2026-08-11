@@ -1,4 +1,4 @@
-import { cp, mkdtemp, mkdir, readFile, readdir, rename, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -161,6 +161,68 @@ describe('BuildService', () => {
 
     expect(glb.artifacts).toEqual([`build/${fixture.projectId}/${glb.buildId}/house.glb`]);
     expect(preview.artifacts).toEqual([`build/${fixture.projectId}/${preview.buildId}/preview.png`]);
+  });
+
+  it('keeps warning calculation consistent across validate, build, export, render, and latest status', async () => {
+    const fixture = await serviceFixture();
+    const warningHouse = JSON.parse(await readFile(fixture.housePath, 'utf8'));
+    warningHouse.rooms[0].polygon = [
+      { x: -2, z: -2 },
+      { x: 2.04, z: -2 },
+      { x: 2.04, z: 2 },
+      { x: -2, z: 2 }
+    ];
+    warningHouse.walls = [
+      { ...warningHouse.walls[0], id: 'wall-1', start: { x: -2, z: -2 }, end: { x: 2.04, z: -2 } },
+      { ...warningHouse.walls[0], id: 'wall-2', start: { x: 2.04, z: -2 }, end: { x: 2.04, z: 2 } },
+      { ...warningHouse.walls[0], id: 'wall-3', start: { x: 2.04, z: 2 }, end: { x: -2, z: 2 } },
+      { ...warningHouse.walls[0], id: 'wall-4', start: { x: -2, z: 2 }, end: { x: -2, z: -2 } }
+    ];
+    warningHouse.furniture = [{
+      id: 'chair-warning',
+      catalogId: 'chair',
+      roomId: 'room-1',
+      position: { x: 2.05, y: 0, z: 0 },
+      rotationY: 0,
+      scale: { x: 1, y: 1, z: 1 }
+    }];
+    await writeFile(fixture.housePath, `${JSON.stringify(warningHouse, null, 2)}\n`);
+    const runner: BlenderRunnerLike = {
+      async run(request) {
+        await writeValidArtifacts(request, fixture.projectId);
+        return successResult();
+      }
+    };
+    const service = new BuildService({
+      repositoryRoot: fixture.repositoryRoot,
+      projectStore: fixture.store,
+      blenderRunner: runner
+    });
+    const expectedWarnings = [
+      'AREA_DEVIATION|entityId=safe-project|expectedArea=16.0000|actualArea=16.1600|relativeDiff=0.0100',
+      'FURNITURE_OUTSIDE_ROOM|entityId=chair-warning|roomId=room-1|outsidePoints=1|maxOutsideDistance=0.0100'
+    ];
+
+    await expect(service.validateHouse(fixture.projectId)).resolves.toEqual({
+      projectId: fixture.projectId,
+      warnings: expectedWarnings
+    });
+    await expect(service.buildHouse(fixture.projectId)).resolves.toMatchObject({
+      projectId: fixture.projectId,
+      warnings: expectedWarnings
+    });
+    await expect(service.exportGlb(fixture.projectId)).resolves.toMatchObject({
+      projectId: fixture.projectId,
+      warnings: expectedWarnings
+    });
+    await expect(service.renderPreview(fixture.projectId)).resolves.toMatchObject({
+      projectId: fixture.projectId,
+      warnings: expectedWarnings
+    });
+    await expect(service.getBuildStatus(fixture.projectId)).resolves.toMatchObject({
+      projectId: fixture.projectId,
+      warnings: expectedWarnings
+    });
   });
 
   it('validates the project before launching Blender', async () => {
@@ -397,6 +459,37 @@ describe('BuildService', () => {
     await expect(service.getBuildStatus(fixture.projectId)).rejects.toMatchObject({
       code: 'RESOURCE_INVALID'
     });
+  });
+
+  it('rejects a house.json symlink through validateHouse without leaking the outside file contents', async () => {
+    const fixture = await serviceFixture();
+    const outsideRoot = await mkdtemp(join(tmpdir(), 'oh-my-home-outside-house-'));
+    const outsideHousePath = join(outsideRoot, 'outside-house.json');
+    await writeFile(outsideHousePath, `${JSON.stringify({
+      schemaVersion: '1.0.0',
+      project: { id: fixture.projectId, name: 'Outside secret house', expectedArea: 16 },
+      units: 'meters',
+      coordinateSystem: 'Y_UP_RIGHT_HANDED',
+      defaults: { wallHeight: 2.8, wallThickness: 0.2, doorHeight: 2.1 },
+      materials: [],
+      rooms: [],
+      walls: [],
+      doors: [],
+      windows: [],
+      furniture: []
+    }, null, 2)}\n`);
+    await rm(fixture.housePath);
+    await symlink(outsideHousePath, fixture.housePath);
+    const service = new BuildService({
+      repositoryRoot: fixture.repositoryRoot,
+      projectStore: fixture.store,
+      blenderRunner: { async run() { return successResult(); } }
+    });
+
+    await expect(service.validateHouse(fixture.projectId)).rejects.toThrow(/house|regular|symbolic|unsafe/i);
+    await expect(service.validateHouse(fixture.projectId)).rejects.not.toThrow(
+      /Outside secret house|outside-house\.json/
+    );
   });
 });
 

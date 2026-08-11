@@ -7,6 +7,18 @@ import materialSchema from '../../schemas/material.schema.json';
 import furnitureSchema from '../../schemas/furniture.schema.json';
 import mcpToolsSchema from '../../schemas/mcp-tools.schema.json';
 import { validateHouseDocument } from '../src/schema-validator.js';
+import { TOOL_ERROR_CODES } from '../src/tools/entity-tools.js';
+
+const createToolResultValidator = () => {
+  const ajv = new Ajv2020({ strict: true });
+  ajv.addSchema(materialSchema);
+  ajv.addSchema(furnitureSchema);
+  ajv.addSchema(houseSchema);
+  ajv.addSchema(mcpToolsSchema);
+  return ajv.getSchema(
+    'https://oh-my-home.local/schemas/mcp-tools.schema.json#/$defs/toolResult'
+  );
+};
 
 describe('validateHouseDocument', () => {
   it('accepts a closed one-room house', () => {
@@ -47,5 +59,109 @@ describe('validateHouseDocument', () => {
     );
 
     expect(validateCreateRoom?.({ projectId: 'single-room', room: { id: 'room-2' } })).toBe(false);
+  });
+});
+
+describe('mcp tool result schema', () => {
+  it('accepts the runtime structured success and failure result shapes', () => {
+    const validateToolResult = createToolResultValidator();
+
+    expect(validateToolResult?.({
+      ok: true,
+      projectId: 'house-128',
+      entityId: null,
+      buildId: null,
+      warnings: [],
+      artifacts: [],
+      error: null
+    })).toBe(true);
+    expect(validateToolResult?.({
+      ok: false,
+      projectId: 'house-128',
+      entityId: 'wall-1',
+      buildId: null,
+      warnings: [],
+      artifacts: [],
+      error: {
+        code: 'SCHEMA_INVALID',
+        message: 'tool input failed schema validation',
+        path: '/room/id',
+        entityId: 'wall-1'
+      }
+    })).toBe(true);
+  });
+
+  it('requires the error field even when the tool succeeded', () => {
+    const validateToolResult = createToolResultValidator();
+
+    expect(validateToolResult?.({
+      ok: true,
+      projectId: 'house-128',
+      entityId: null,
+      buildId: null,
+      warnings: [],
+      artifacts: []
+    })).toBe(false);
+  });
+
+  it('rejects malformed or non-strict error payloads', () => {
+    const validateToolResult = createToolResultValidator();
+
+    expect(validateToolResult?.({
+      ok: false,
+      projectId: 'house-128',
+      entityId: null,
+      buildId: null,
+      warnings: [],
+      artifacts: [],
+      error: { code: 'SCHEMA_INVALID' }
+    })).toBe(false);
+    expect(validateToolResult?.({
+      ok: false,
+      projectId: 'house-128',
+      entityId: null,
+      buildId: null,
+      warnings: [],
+      artifacts: [],
+      error: {
+        code: 'SCHEMA_INVALID',
+        message: 'tool input failed schema validation',
+        extra: true
+      }
+    })).toBe(false);
+  });
+
+  it.each(TOOL_ERROR_CODES)('accepts the runtime tool error code %s', (code) => {
+    const validateToolResult = createToolResultValidator();
+
+    expect(validateToolResult?.({
+      ok: false,
+      projectId: 'house-128',
+      entityId: null,
+      buildId: null,
+      warnings: [],
+      artifacts: [],
+      error: {
+        code,
+        message: `${code} message`
+      }
+    })).toBe(true);
+  });
+
+  it('rejects unknown tool error codes', () => {
+    const validateToolResult = createToolResultValidator();
+
+    expect(validateToolResult?.({
+      ok: false,
+      projectId: 'house-128',
+      entityId: null,
+      buildId: null,
+      warnings: [],
+      artifacts: [],
+      error: {
+        code: 'NOT_A_REAL_ERROR_CODE',
+        message: 'bad'
+      }
+    })).toBe(false);
   });
 });

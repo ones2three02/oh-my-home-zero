@@ -1,12 +1,14 @@
 # house-128 Blender MCP verification
 
-Verified on 2026-08-10 in `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior` from pre-Task-13 HEAD `c2d7600f98117bfa03557cf936e6dbf2bf5a5509`.
+Verified on 2026-08-11 in `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior` from review-fix HEAD `f9bcef806ae3eca11ef4bdbd0c946036679b96d4`.
 
 ## Result
 
 Task 13 now drives a real `build_house` request through the default MCP STDIO smoke, checks `get_build_status`, and leaves the successful build atomically published at `public/models/house-128`. Visual QA found and resolved three load-bearing defects before final verification: a Blender preview-only sun leaked into the GLB at intensity `1502.600032567978`, the EffectComposer chain lacked its final output transform, and room navigation retained an incompatible whole-house near plane. The 390x844 controls use scrollable docks that preserve a measured 339 px unobstructed model region with selection visible, while a compact header keeps all four production scene presets accessible.
 
-The fixed visual publication was `e42f05f6-f6fa-4c61-a11d-1f48c1b33abd`. The review-round aggregate run subsequently published final build `e26655ef-941a-43e5-8589-bb5fdac5055f`; its final public GLB is byte-identical to the successful build artifact.
+The fixed visual publication was `e42f05f6-f6fa-4c61-a11d-1f48c1b33abd`. An earlier review-round aggregate run published a previous final build; the current review-fix wave on Tuesday, August 11, 2026 published `42e9a52f-ca63-4c11-8e2c-e18ebcb3d305`, and its public GLB is byte-identical to that successful build artifact.
+
+This review-fix wave aligned `schemas/mcp-tools.schema.json` with the runtime structured MCP result shape, hardened `ProjectStore.readHouse` against `house.json` symlink following by reading through a single `O_NOFOLLOW` file descriptor, and introduced shared non-blocking house warnings for area drift and furniture overhang. The canonical `house-128` snapshot remains warning-free across validate, build, export, render, and latest-status flows.
 
 ## Current logic, data flow, and impact
 
@@ -120,24 +122,25 @@ Final aggregate publication:
 
 | Check | Final result |
 | --- | --- |
-| build ID/status | `e26655ef-941a-43e5-8589-bb5fdac5055f` / `success` |
+| build ID/status | `42e9a52f-ca63-4c11-8e2c-e18ebcb3d305` / `success` |
 | exterior area | `128.01000000000002` m² |
 | bedrooms / bathrooms | `3 / 2` |
 | required purposes | balcony, bathroom, bedroom, circulation, dining, foyer, kitchen, living |
 | GLB size | `1,182,284` bytes; below 20 MiB |
 | mesh / material / triangles | `261 / 8 / 16,102`; below 150,000 |
 | preview | `1280 × 720` PNG |
-| GLB SHA-256 | `3234d7507db296a89e4bd6352852cfa70712903c76e226e78452ea0c486cbb4f` |
-| preview SHA-256 | `c00b7339fefa56da9fca048d86c4085a5a43adc58798dc897a6f4b12065bbd0b` |
+| warnings | `[]` |
+| GLB SHA-256 | `32fe836ece9a220c814a0fd0875e920a1fd3d751f14bb8e197d7ff8e9a5adc56` |
+| preview SHA-256 | `146fd4adc42b8af56deebc412b8798d971e16c92ad6fb51eb47a18cc399390f5` |
 | GLB extensions | `KHR_materials_transmission`; no `KHR_lights_punctual` or `Preview*` nodes |
 | hash/identity checks | both manifest hashes, latest project/build/status, and public manifest match |
 | public GLB | byte-identical to final successful build GLB |
 
 Final absolute artifact paths:
 
-- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/e26655ef-941a-43e5-8589-bb5fdac5055f/house.glb`
-- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/e26655ef-941a-43e5-8589-bb5fdac5055f/preview.png`
-- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/e26655ef-941a-43e5-8589-bb5fdac5055f/manifest.json`
+- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/42e9a52f-ca63-4c11-8e2c-e18ebcb3d305/house.glb`
+- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/42e9a52f-ca63-4c11-8e2c-e18ebcb3d305/preview.png`
+- `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/build/house-128/42e9a52f-ca63-4c11-8e2c-e18ebcb3d305/manifest.json`
 - `/Users/croodslee/Projects/Vibe Coding/oh-my-home/.worktrees/blender-mcp-interior/public/models/house-128/house.glb`
 
 ## Aggregate verification
@@ -150,15 +153,17 @@ The exact configured command is:
 npm run test:unit && npm run build && npm run test:blender && npm test --prefix mcp-server && npm run typecheck --prefix mcp-server && npm run build --prefix mcp-server && node mcp-server/scripts/smoke-client.mjs && npm run test:e2e
 ```
 
-The earlier pre-visual run exited 0, but subsequent screenshot inspection correctly invalidated completion. The one complete post-fix run on the actual final tree exited 0:
+The earlier pre-visual run exited 0, but subsequent screenshot inspection correctly invalidated completion. The complete Tuesday, August 11, 2026 review-fix run on the actual final tree exited 0:
 
-- root Vitest: 14 files, 94 tests passed;
+- root Vitest: 15 files, 114 tests passed;
 - Vite production build: 1,590 modules transformed (non-failing chunk warning retained);
 - Blender: 36 tests passed under Blender 4.5.12 LTS;
-- MCP Vitest: 9 files, 74 tests passed;
+- MCP Vitest: 10 files, 94 tests passed;
 - MCP TypeScript typecheck and build: passed;
-- STDIO smoke: 11 tools, validation passed, real build `e26655ef-941a-43e5-8589-bb5fdac5055f` published, status matched;
+- STDIO smoke: 11 tools, validation passed, real build `42e9a52f-ca63-4c11-8e2c-e18ebcb3d305` published, status matched;
 - Playwright: 4 tests passed, including the PBR pixel-distribution and 390x844 layout/scene-preset gates.
+
+Verification log SHA-256: `ff5981a5dff65af2a44ca6425bceff6f9c6179db0bd71ea4f888ebaf03d2b22a`.
 
 Blender identity:
 

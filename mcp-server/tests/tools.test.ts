@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { Ajv2020 } from 'ajv/dist/2020.js';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { BlenderRunnerLike } from '../src/blender-runner.js';
@@ -13,6 +14,7 @@ import { BuildService } from '../src/build-service.js';
 import { MutationService } from '../src/mutation-service.js';
 import { ProjectStore } from '../src/project-store.js';
 import { registerTools } from '../src/tools/register-tools.js';
+import mcpToolsSchema from '../../schemas/mcp-tools.schema.json';
 
 const validHousePath = fileURLToPath(new URL('./fixtures/minimal-valid-house.json', import.meta.url));
 const expectedTools = [
@@ -57,6 +59,11 @@ const entityExtraCases = [
 const buildExtraCases = [
   'export_glb', 'render_preview', 'validate_house', 'build_house', 'get_build_status'
 ] as const;
+const validateToolResultShape = (() => {
+  const ajv = new Ajv2020({ strict: true });
+  ajv.addSchema(mcpToolsSchema);
+  return ajv.getSchema('https://oh-my-home.local/schemas/mcp-tools.schema.json#/$defs/toolResult');
+})();
 
 const connected: Array<{ client: Client; server: McpServer }> = [];
 
@@ -227,6 +234,7 @@ describe('MCP tool registry', () => {
       artifacts: [],
       error: expect.objectContaining({ code: 'SCHEMA_INVALID' })
     });
+    expect(validateToolResultShape?.(result.structuredContent)).toBe(true);
     expect(fixture.getBlenderLaunches()).toBe(0);
   });
 
@@ -306,6 +314,47 @@ describe('MCP tool registry', () => {
       artifacts: [],
       error: null
     });
+    expect(validateToolResultShape?.(result.structuredContent)).toBe(true);
+    expect(fixture.getBlenderLaunches()).toBe(0);
+  });
+
+  it('maps an unsafe house.json symlink to RESOURCE_INVALID without exposing outside data', async () => {
+    const fixture = await toolFixture();
+    const outsideRoot = await mkdtemp(join(tmpdir(), 'oh-my-home-tools-outside-'));
+    const outsideHousePath = join(outsideRoot, 'outside-house.json');
+    await writeFile(outsideHousePath, `${JSON.stringify({
+      schemaVersion: '1.0.0',
+      project: { id: fixture.projectId, name: 'Outside secret house', expectedArea: 16 },
+      units: 'meters',
+      coordinateSystem: 'Y_UP_RIGHT_HANDED',
+      defaults: { wallHeight: 2.8, wallThickness: 0.2, doorHeight: 2.1 },
+      materials: [],
+      rooms: [],
+      walls: [],
+      doors: [],
+      windows: [],
+      furniture: []
+    }, null, 2)}\n`);
+    await rm(fixture.housePath);
+    await symlink(outsideHousePath, fixture.housePath);
+
+    const result = await fixture.client.callTool({
+      name: 'validate_house',
+      arguments: { projectId: fixture.projectId }
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      ok: false,
+      projectId: fixture.projectId,
+      error: {
+        code: 'RESOURCE_INVALID',
+        message: 'build data could not be read or written'
+      }
+    });
+    expect(JSON.stringify(result.structuredContent)).not.toContain('Outside secret house');
+    expect(JSON.stringify(result.structuredContent)).not.toContain('outside-house.json');
+    expect(validateToolResultShape?.(result.structuredContent)).toBe(true);
     expect(fixture.getBlenderLaunches()).toBe(0);
   });
 });

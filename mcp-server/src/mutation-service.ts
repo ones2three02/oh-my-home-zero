@@ -1,4 +1,5 @@
 import { validateHouseGeometry } from './domain/geometry-validation.js';
+import { calculateHouseWarnings } from './domain/house-warnings.js';
 import type { Door, Furniture, HouseDocument, Material, Room, Wall, Window } from './domain/types.js';
 import { HouseValidationError, ProjectStore } from './project-store.js';
 import { validateHouseDocument, type ValidationIssue } from './schema-validator.js';
@@ -76,7 +77,8 @@ export class MutationService {
     const candidate = structuredClone(current);
     (candidate[collection] as Entity[]).push(entity);
     validateCandidate(candidate);
+    const warnings = calculateHouseWarnings(candidate);
     await this.store.writeHouseAtomic(projectId, candidate);
-    return { projectId, entityId: entity.id, warnings: [] };
+    return { projectId, entityId: entity.id, warnings };
   }
 }

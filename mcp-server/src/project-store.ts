@@ -1,4 +1,5 @@
-import { lstat, mkdir, open, readFile, realpath, rename, rm } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { lstat, mkdir, open, realpath, rename, rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join, resolve, relative, sep } from 'node:path';
 
@@ -29,6 +30,12 @@ const validateForPersistence = (value: unknown): HouseDocument => {
 const isNotFound = (error: unknown): boolean =>
   (error as NodeJS.ErrnoException).code === 'ENOENT';
 
+const isSymlinkOpenError = (error: unknown): boolean =>
+  (error as NodeJS.ErrnoException).code === 'ELOOP';
+
+const unsafeHouseFileError = (): Error =>
+  new Error('house.json must be a regular file inside the project directory');
+
 export class ProjectStore {
   private readonly normalizedProjectsRoot: string;
 
@@ -52,13 +59,24 @@ export class ProjectStore {
     const projectDir = await this.resolveSafeProjectDir(projectId, false);
     const housePath = join(projectDir, 'house.json');
     let parsed: unknown;
+    let file;
     try {
-      parsed = JSON.parse(await readFile(housePath, 'utf8')) as unknown;
+      file = await open(housePath, constants.O_RDONLY | constants.O_NOFOLLOW);
+      const stats = await file.stat();
+      if (!stats.isFile()) {
+        throw unsafeHouseFileError();
+      }
+      parsed = JSON.parse(await file.readFile('utf8')) as unknown;
     } catch (error) {
       if (error instanceof SyntaxError) {
         throw new HouseValidationError([{ code: 'SCHEMA_INVALID', path: '/', message: 'invalid JSON' }]);
       }
+      if (isSymlinkOpenError(error)) {
+        throw unsafeHouseFileError();
+      }
       throw error;
+    } finally {
+      await file?.close();
     }
     return validateForPersistence(parsed);
   }
