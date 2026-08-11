@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oh-my-home.local/schemas/mcp-tools.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tool"],
+  "properties": {
+    "tool": { "enum": ["create_room", "create_wall", "create_door", "create_window", "add_material", "add_furniture", "export_glb", "render_preview", "validate_house", "build_house", "get_build_status"] }
+  },
+  "$defs": {
+    "toolResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "projectId", "entityId", "buildId", "warnings", "artifacts", "error"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "projectId": { "type": "string" },
+        "entityId": { "type": ["string", "null"] },
+        "buildId": { "type": ["string", "null"] },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "artifacts": { "type": "array", "items": { "type": "string" } },
+        "error": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code", "message"],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "SCHEMA_INVALID",
+                    "REFERENCE_INVALID",
+                    "GEOMETRY_INVALID",
+                    "RESOURCE_INVALID",
+                    "BUILD_BUSY",
+                    "BLENDER_FAILED",
+                    "BUILD_TIMEOUT",
+                    "EXPORT_INVALID"
+                  ]
+                },
+                "message": { "type": "string" },
+                "path": { "type": "string" },
+                "entityId": { "type": "string" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "create_roomInput": { "type": "object", "additionalProperties": false, "required": ["projectId", "room"], "properties": { "projectId": { "type": "string" }, "room": { "$ref": "https://oh-my-home.local/schemas/house.schema.json#/$defs/room" } } },
+    "create_roomOutput": { "$ref": "#/$defs/toolResult" },
+    "create_wallInput": { "type": "object", "additionalProperties": false, "required": ["projectId", "wall"], "properties": { "projectId": { "type": "string" }, "wall": { "$ref": "https://oh-my-home.local/schemas/house.schema.json#/$defs/wall" } } },
+    "create_wallOutput": { "$ref": "#/$defs/toolResult" },
+    "create_doorInput": { "type": "object", "additionalProperties": false, "required": ["projectId", "door"], "properties": { "projectId": { "type": "string" }, "door": { "$ref": "https://oh-my-home.local/schemas/house.schema.json#/$defs/door" } } },
+    "create_doorOutput": { "$ref": "#/$defs/toolResult" },
+    "create_windowInput": { "type": "object", "additionalProperties": false, "required": ["projectId", "window"], "properties": { "projectId": { "type": "string" }, "window": { "$ref": "https://oh-my-home.local/schemas/house.schema.json#/$defs/window" } } },
+    "create_windowOutput": { "$ref": "#/$defs/toolResult" },
+    "add_materialInput": { "type": "object", "additionalProperties": false, "required": ["projectId", "material"], "properties": { "projectId": { "type": "string" }, "material": { "$ref": "https://oh-my-home.local/schemas/material.schema.json" } } },
+    "add_materialOutput": { "$ref": "#/$defs/toolResult" },
+    "add_furnitureInput": { "type": "object", "additionalProperties": false, "required": ["projectId", "furniture"], "properties": { "projectId": { "type": "string" }, "furniture": { "$ref": "https://oh-my-home.local/schemas/furniture.schema.json" } } },
+    "add_furnitureOutput": { "$ref": "#/$defs/toolResult" },
+    "export_glbInput": { "type": "object", "additionalProperties": false, "required": ["projectId"], "properties": { "projectId": { "type": "string" } } },
+    "export_glbOutput": { "$ref": "#/$defs/toolResult" },
+    "render_previewInput": { "type": "object", "additionalProperties": false, "required": ["projectId"], "properties": { "projectId": { "type": "string" } } },
+    "render_previewOutput": { "$ref": "#/$defs/toolResult" },
+    "validate_houseInput": { "type": "object", "additionalProperties": false, "required": ["projectId"], "properties": { "projectId": { "type": "string" } } },
+    "validate_houseOutput": { "$ref": "#/$defs/toolResult" },
+    "build_houseInput": { "type": "object", "additionalProperties": false, "required": ["projectId"], "properties": { "projectId": { "type": "string" } } },
+    "build_houseOutput": { "$ref": "#/$defs/toolResult" },
+    "get_build_statusInput": { "type": "object", "additionalProperties": false, "required": ["projectId"], "properties": { "projectId": { "type": "string" } } },
+    "get_build_statusOutput": { "$ref": "#/$defs/toolResult" }
+  }
+}

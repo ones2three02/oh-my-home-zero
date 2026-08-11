@@ -1,0 +1,860 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": {
+    "id": "house-128",
+    "name": "128㎡三室两厅两卫",
+    "expectedArea": 128
+  },
+  "units": "meters",
+  "coordinateSystem": "Y_UP_RIGHT_HANDED",
+  "defaults": {
+    "wallHeight": 2.8,
+    "wallThickness": 0.2,
+    "doorHeight": 2.1
+  },
+  "materials": [
+    {
+      "id": "marble-light",
+      "name": "Light Marble",
+      "baseColor": "#E8E3D9",
+      "roughness": 0.28,
+      "metalness": 0,
+      "opacity": 1,
+      "transmission": 0
+    },
+    {
+      "id": "wood-oak",
+      "name": "Oak Wood",
+      "baseColor": "#B8895A",
+      "roughness": 0.58,
+      "metalness": 0,
+      "opacity": 1,
+      "transmission": 0
+    },
+    {
+      "id": "tile-gray",
+      "name": "Gray Tile",
+      "baseColor": "#8B8D8F",
+      "roughness": 0.42,
+      "metalness": 0,
+      "opacity": 1,
+      "transmission": 0
+    },
+    {
+      "id": "wall-warm-white",
+      "name": "Warm White Wall",
+      "baseColor": "#F4F0E8",
+      "roughness": 0.72,
+      "metalness": 0,
+      "opacity": 1,
+      "transmission": 0
+    },
+    {
+      "id": "metal-dark",
+      "name": "Dark Metal",
+      "baseColor": "#2F3235",
+      "roughness": 0.3,
+      "metalness": 0.82,
+      "opacity": 1,
+      "transmission": 0
+    },
+    {
+      "id": "glass-clear",
+      "name": "Clear Glass",
+      "baseColor": "#DDEAF0",
+      "roughness": 0.08,
+      "metalness": 0,
+      "opacity": 0.35,
+      "transmission": 0.92
+    },
+    {
+      "id": "fabric-beige",
+      "name": "Beige Fabric",
+      "baseColor": "#CDBFA9",
+      "roughness": 0.86,
+      "metalness": 0,
+      "opacity": 1,
+      "transmission": 0
+    },
+    {
+      "id": "sanitary-white",
+      "name": "Sanitary White",
+      "baseColor": "#F7F7F4",
+      "roughness": 0.18,
+      "metalness": 0,
+      "opacity": 1,
+      "transmission": 0
+    }
+  ],
+  "rooms": [
+    {
+      "id": "bedroom-primary",
+      "name": "Primary Bedroom",
+      "purpose": "bedroom",
+      "floorMaterialId": "wood-oak",
+      "polygon": [
+        { "x": -4.95, "z": 1.1833 },
+        { "x": -1.35, "z": 1.1833 },
+        { "x": -1.35, "z": 5.85 },
+        { "x": -4.95, "z": 5.85 }
+      ]
+    },
+    {
+      "id": "bedroom-1",
+      "name": "Bedroom One",
+      "purpose": "bedroom",
+      "floorMaterialId": "wood-oak",
+      "polygon": [
+        { "x": -4.95, "z": -5.85 },
+        { "x": -1.65, "z": -5.85 },
+        { "x": -1.65, "z": -2.45 },
+        { "x": -4.95, "z": -2.45 }
+      ]
+    },
+    {
+      "id": "bedroom-2",
+      "name": "Bedroom Two",
+      "purpose": "bedroom",
+      "floorMaterialId": "wood-oak",
+      "polygon": [
+        { "x": 0.15, "z": -5.85 },
+        { "x": 3.15, "z": -5.85 },
+        { "x": 3.15, "z": -2.4833 },
+        { "x": 0.15, "z": -2.4833 }
+      ]
+    },
+    {
+      "id": "living",
+      "name": "Living Room",
+      "purpose": "living",
+      "floorMaterialId": "marble-light",
+      "polygon": [
+        { "x": -1.35, "z": 0.969 },
+        { "x": 2.85, "z": 0.969 },
+        { "x": 2.85, "z": 5.85 },
+        { "x": -1.35, "z": 5.85 }
+      ]
+    },
+    {
+      "id": "dining",
+      "name": "Dining Room",
+      "purpose": "dining",
+      "floorMaterialId": "marble-light",
+      "polygon": [
+        { "x": -1.35, "z": -2.45 },
+        { "x": 2.85, "z": -2.45 },
+        { "x": 2.85, "z": 0.7405 },
+        { "x": -1.35, "z": 0.7405 }
+      ]
+    },
+    {
+      "id": "bathroom-primary",
+      "name": "Primary Bathroom",
+      "purpose": "bathroom",
+      "floorMaterialId": "tile-gray",
+      "polygon": [
+        { "x": -4.95, "z": -2.45 },
+        { "x": -3.15, "z": -2.45 },
+        { "x": -3.15, "z": -0.1167 },
+        { "x": -4.95, "z": -0.1167 }
+      ]
+    },
+    {
+      "id": "bathroom-guest",
+      "name": "Guest Bathroom",
+      "purpose": "bathroom",
+      "floorMaterialId": "tile-gray",
+      "polygon": [
+        { "x": -1.65, "z": -5.85 },
+        { "x": 0.15, "z": -5.85 },
+        { "x": 0.15, "z": -3.35 },
+        { "x": -1.65, "z": -3.35 }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "purpose": "kitchen",
+      "floorMaterialId": "tile-gray",
+      "polygon": [
+        { "x": 3.15, "z": -5.85 },
+        { "x": 4.95, "z": -5.85 },
+        { "x": 4.95, "z": -1.9611 },
+        { "x": 3.15, "z": -1.9611 }
+      ]
+    },
+    {
+      "id": "foyer",
+      "name": "Foyer",
+      "purpose": "foyer",
+      "floorMaterialId": "marble-light",
+      "polygon": [
+        { "x": 5.2, "z": -0.875 },
+        { "x": 6.8, "z": -0.875 },
+        { "x": 6.8, "z": 0.875 },
+        { "x": 5.2, "z": 0.875 }
+      ]
+    },
+    {
+      "id": "balcony",
+      "name": "Balcony",
+      "purpose": "balcony",
+      "floorMaterialId": "tile-gray",
+      "polygon": [
+        { "x": -1.35, "z": 5.85 },
+        { "x": 2.85, "z": 5.85 },
+        { "x": 2.85, "z": 7.65 },
+        { "x": -1.35, "z": 7.65 }
+      ]
+    },
+    {
+      "id": "circulation",
+      "name": "Circulation",
+      "purpose": "circulation",
+      "floorMaterialId": "marble-light",
+      "polygon": [
+        { "x": -3.15, "z": -2.45 },
+        { "x": -1.35, "z": -2.45 },
+        { "x": -1.35, "z": 0.7405 },
+        { "x": 2.85, "z": 0.7405 },
+        { "x": 2.85, "z": -1.9611 },
+        { "x": 4.95, "z": -1.9611 },
+        { "x": 4.95, "z": 5.85 },
+        { "x": 2.85, "z": 5.85 },
+        { "x": 2.85, "z": 0.969 },
+        { "x": -1.35, "z": 0.969 },
+        { "x": -1.35, "z": 1.1833 },
+        { "x": -3.15, "z": 1.1833 }
+      ]
+    }
+  ],
+  "walls": [
+    {
+      "id": "wall-exterior-01",
+      "start": { "x": -4.95, "z": -5.85 },
+      "end": { "x": 4.95, "z": -5.85 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-02",
+      "start": { "x": 4.95, "z": -5.85 },
+      "end": { "x": 4.95, "z": -1.1 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-03",
+      "start": { "x": 4.95, "z": -1.1 },
+      "end": { "x": 7.05, "z": -1.1 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-04",
+      "start": { "x": 7.05, "z": -1.1 },
+      "end": { "x": 7.05, "z": 1.1 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-05",
+      "start": { "x": 7.05, "z": 1.1 },
+      "end": { "x": 4.95, "z": 1.1 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-06",
+      "start": { "x": 4.95, "z": 1.1 },
+      "end": { "x": 4.95, "z": 5.85 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-07",
+      "start": { "x": 4.95, "z": 5.85 },
+      "end": { "x": 2.85, "z": 5.85 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-08",
+      "start": { "x": 2.85, "z": 5.85 },
+      "end": { "x": 2.85, "z": 7.65 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-09",
+      "start": { "x": 2.85, "z": 7.65 },
+      "end": { "x": -1.35, "z": 7.65 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-10",
+      "start": { "x": -1.35, "z": 7.65 },
+      "end": { "x": -1.35, "z": 5.85 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-11",
+      "start": { "x": -1.35, "z": 5.85 },
+      "end": { "x": -4.95, "z": 5.85 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-exterior-12",
+      "start": { "x": -4.95, "z": 5.85 },
+      "end": { "x": -4.95, "z": -5.85 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-primary-south-west",
+      "start": { "x": -4.95, "z": 1.1833 },
+      "end": { "x": -3.15, "z": 1.1833 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-primary-circulation",
+      "start": { "x": -3.15, "z": 1.1833 },
+      "end": { "x": -1.35, "z": 1.1833 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-primary-living",
+      "start": { "x": -1.35, "z": 1.1833 },
+      "end": { "x": -1.35, "z": 5.85 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bedroom-1-bath-primary",
+      "start": { "x": -4.95, "z": -2.45 },
+      "end": { "x": -3.15, "z": -2.45 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bedroom-1-circulation",
+      "start": { "x": -3.15, "z": -2.45 },
+      "end": { "x": -1.65, "z": -2.45 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bedroom-1-bath-guest",
+      "start": { "x": -1.65, "z": -5.85 },
+      "end": { "x": -1.65, "z": -3.35 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bedroom-1-east-upper",
+      "start": { "x": -1.65, "z": -3.35 },
+      "end": { "x": -1.65, "z": -2.45 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bedroom-2-north",
+      "start": { "x": 0.15, "z": -2.4833 },
+      "end": { "x": 3.15, "z": -2.4833 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bedroom-2-bath-guest",
+      "start": { "x": 0.15, "z": -5.85 },
+      "end": { "x": 0.15, "z": -3.35 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bedroom-2-west-upper",
+      "start": { "x": 0.15, "z": -3.35 },
+      "end": { "x": 0.15, "z": -2.4833 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bedroom-2-kitchen",
+      "start": { "x": 3.15, "z": -5.85 },
+      "end": { "x": 3.15, "z": -2.4833 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-kitchen-west-upper",
+      "start": { "x": 3.15, "z": -2.4833 },
+      "end": { "x": 3.15, "z": -1.9611 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bath-primary-circulation",
+      "start": { "x": -3.15, "z": -2.45 },
+      "end": { "x": -3.15, "z": -0.1167 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bath-primary-north",
+      "start": { "x": -4.95, "z": -0.1167 },
+      "end": { "x": -3.15, "z": -0.1167 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-bath-guest-north",
+      "start": { "x": -1.65, "z": -3.35 },
+      "end": { "x": 0.15, "z": -3.35 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-kitchen-circulation",
+      "start": { "x": 3.15, "z": -1.9611 },
+      "end": { "x": 4.95, "z": -1.9611 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-dining-south",
+      "start": { "x": -1.35, "z": -2.45 },
+      "end": { "x": 2.85, "z": -2.45 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    },
+    {
+      "id": "wall-living-balcony",
+      "start": { "x": -1.35, "z": 5.85 },
+      "end": { "x": 2.85, "z": 5.85 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false,
+      "materialId": "wall-warm-white"
+    }
+  ],
+  "doors": [
+    {
+      "id": "door-primary",
+      "wallId": "wall-primary-circulation",
+      "offset": 0.35,
+      "width": 0.9,
+      "height": 2.1,
+      "hinge": "left",
+      "swingDegrees": 90,
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "door-bedroom-1",
+      "wallId": "wall-bedroom-1-circulation",
+      "offset": 0.3,
+      "width": 0.9,
+      "height": 2.1,
+      "hinge": "right",
+      "swingDegrees": 90,
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "door-bedroom-2",
+      "wallId": "wall-bedroom-2-north",
+      "offset": 1.05,
+      "width": 0.9,
+      "height": 2.1,
+      "hinge": "left",
+      "swingDegrees": 90,
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "door-bathroom-primary",
+      "wallId": "wall-bath-primary-circulation",
+      "offset": 0.65,
+      "width": 0.8,
+      "height": 2.1,
+      "hinge": "right",
+      "swingDegrees": 90,
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "door-bathroom-guest",
+      "wallId": "wall-bath-guest-north",
+      "offset": 0.5,
+      "width": 0.8,
+      "height": 2.1,
+      "hinge": "left",
+      "swingDegrees": 90,
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "door-kitchen",
+      "wallId": "wall-kitchen-circulation",
+      "offset": 0.45,
+      "width": 0.9,
+      "height": 2.1,
+      "hinge": "right",
+      "swingDegrees": 90,
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "door-balcony",
+      "wallId": "wall-living-balcony",
+      "offset": 1.55,
+      "width": 1.1,
+      "height": 2.1,
+      "hinge": "left",
+      "swingDegrees": 90,
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "door-entrance",
+      "wallId": "wall-exterior-04",
+      "offset": 0.6,
+      "width": 1,
+      "height": 2.1,
+      "hinge": "right",
+      "swingDegrees": 90,
+      "materialId": "wood-oak"
+    }
+  ],
+  "windows": [
+    {
+      "id": "window-primary",
+      "wallId": "wall-exterior-11",
+      "offset": 1.05,
+      "width": 1.5,
+      "height": 1.35,
+      "sillHeight": 0.85,
+      "glassMaterialId": "glass-clear"
+    },
+    {
+      "id": "window-bedroom-1",
+      "wallId": "wall-exterior-12",
+      "offset": 9,
+      "width": 1.5,
+      "height": 1.35,
+      "sillHeight": 0.85,
+      "glassMaterialId": "glass-clear"
+    },
+    {
+      "id": "window-bedroom-2",
+      "wallId": "wall-exterior-01",
+      "offset": 5.7,
+      "width": 1.8,
+      "height": 1.35,
+      "sillHeight": 0.85,
+      "glassMaterialId": "glass-clear"
+    },
+    {
+      "id": "window-kitchen",
+      "wallId": "wall-exterior-02",
+      "offset": 1,
+      "width": 1.6,
+      "height": 1.2,
+      "sillHeight": 1,
+      "glassMaterialId": "glass-clear"
+    },
+    {
+      "id": "window-foyer",
+      "wallId": "wall-exterior-05",
+      "offset": 0.55,
+      "width": 1,
+      "height": 1.25,
+      "sillHeight": 0.9,
+      "glassMaterialId": "glass-clear"
+    },
+    {
+      "id": "window-balcony",
+      "wallId": "wall-exterior-09",
+      "offset": 1.2,
+      "width": 1.8,
+      "height": 1.4,
+      "sillHeight": 0.75,
+      "glassMaterialId": "glass-clear"
+    }
+  ],
+  "furniture": [
+    {
+      "id": "bed-primary",
+      "catalogId": "bed-double",
+      "roomId": "bedroom-primary",
+      "position": { "x": -3.1, "y": 0, "z": 3.6 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "fabric-beige",
+      "dimensions": { "x": 1.8, "y": 0.55, "z": 2 }
+    },
+    {
+      "id": "bed-bedroom-1",
+      "catalogId": "bed-single",
+      "roomId": "bedroom-1",
+      "position": { "x": -3.5, "y": 0, "z": -4.2 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "fabric-beige",
+      "dimensions": { "x": 1.2, "y": 0.5, "z": 2 }
+    },
+    {
+      "id": "bed-bedroom-2",
+      "catalogId": "bed-single",
+      "roomId": "bedroom-2",
+      "position": { "x": 1.65, "y": 0, "z": -4.25 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "fabric-beige",
+      "dimensions": { "x": 1.2, "y": 0.5, "z": 2 }
+    },
+    {
+      "id": "wardrobe-primary",
+      "catalogId": "wardrobe",
+      "roomId": "bedroom-primary",
+      "position": { "x": -4.45, "y": 0, "z": 3.15 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak",
+      "dimensions": { "x": 0.6, "y": 2.2, "z": 1.8 }
+    },
+    {
+      "id": "sofa-living",
+      "catalogId": "sofa-three-seat",
+      "roomId": "living",
+      "position": { "x": 0.25, "y": 0, "z": 3.75 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "fabric-beige",
+      "dimensions": { "x": 2.4, "y": 0.85, "z": 0.9 }
+    },
+    {
+      "id": "coffee-table-living",
+      "catalogId": "coffee-table",
+      "roomId": "living",
+      "position": { "x": 0.25, "y": 0, "z": 2.6 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak",
+      "dimensions": { "x": 1.1, "y": 0.42, "z": 0.6 }
+    },
+    {
+      "id": "tv-cabinet-living",
+      "catalogId": "tv-cabinet",
+      "roomId": "living",
+      "position": { "x": 0.25, "y": 0, "z": 1.3 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak",
+      "dimensions": { "x": 1.8, "y": 0.55, "z": 0.45 }
+    },
+    {
+      "id": "dining-table-main",
+      "catalogId": "dining-table",
+      "roomId": "dining",
+      "position": { "x": 0.75, "y": 0, "z": -0.85 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak",
+      "dimensions": { "x": 1.8, "y": 0.75, "z": 0.9 }
+    },
+    {
+      "id": "dining-chair-1",
+      "catalogId": "dining-chair",
+      "roomId": "dining",
+      "position": { "x": -0.2, "y": 0, "z": -1.4 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "dining-chair-2",
+      "catalogId": "dining-chair",
+      "roomId": "dining",
+      "position": { "x": 0.75, "y": 0, "z": -1.4 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "dining-chair-3",
+      "catalogId": "dining-chair",
+      "roomId": "dining",
+      "position": { "x": 1.7, "y": 0, "z": -1.4 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "dining-chair-4",
+      "catalogId": "dining-chair",
+      "roomId": "dining",
+      "position": { "x": -0.2, "y": 0, "z": -0.3 },
+      "rotationY": 180,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "dining-chair-5",
+      "catalogId": "dining-chair",
+      "roomId": "dining",
+      "position": { "x": 0.75, "y": 0, "z": -0.3 },
+      "rotationY": 180,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "dining-chair-6",
+      "catalogId": "dining-chair",
+      "roomId": "dining",
+      "position": { "x": 1.7, "y": 0, "z": -0.3 },
+      "rotationY": 180,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak"
+    },
+    {
+      "id": "kitchen-base-cabinets",
+      "catalogId": "kitchen-base-cabinet",
+      "roomId": "kitchen",
+      "position": { "x": 4.5, "y": 0, "z": -3.9 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "wood-oak",
+      "dimensions": { "x": 0.6, "y": 0.9, "z": 2.8 }
+    },
+    {
+      "id": "kitchen-sink",
+      "catalogId": "sink",
+      "roomId": "kitchen",
+      "position": { "x": 4.45, "y": 0.9, "z": -3.3 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "sanitary-white",
+      "dimensions": { "x": 0.5, "y": 0.2, "z": 0.7 }
+    },
+    {
+      "id": "toilet-primary",
+      "catalogId": "toilet",
+      "roomId": "bathroom-primary",
+      "position": { "x": -4.45, "y": 0, "z": -1.65 },
+      "rotationY": 90,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "sanitary-white"
+    },
+    {
+      "id": "toilet-guest",
+      "catalogId": "toilet",
+      "roomId": "bathroom-guest",
+      "position": { "x": -1.15, "y": 0, "z": -4.85 },
+      "rotationY": 90,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "sanitary-white"
+    },
+    {
+      "id": "vanity-primary",
+      "catalogId": "vanity",
+      "roomId": "bathroom-primary",
+      "position": { "x": -3.65, "y": 0, "z": -0.65 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "sanitary-white"
+    },
+    {
+      "id": "vanity-guest",
+      "catalogId": "vanity",
+      "roomId": "bathroom-guest",
+      "position": { "x": -0.35, "y": 0, "z": -3.85 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "sanitary-white"
+    },
+    {
+      "id": "balcony-table",
+      "catalogId": "balcony-table",
+      "roomId": "balcony",
+      "position": { "x": 0.75, "y": 0, "z": 6.75 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "metal-dark"
+    },
+    {
+      "id": "balcony-chair-1",
+      "catalogId": "balcony-chair",
+      "roomId": "balcony",
+      "position": { "x": -0.1, "y": 0, "z": 6.75 },
+      "rotationY": 90,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "metal-dark"
+    },
+    {
+      "id": "balcony-chair-2",
+      "catalogId": "balcony-chair",
+      "roomId": "balcony",
+      "position": { "x": 1.6, "y": 0, "z": 6.75 },
+      "rotationY": -90,
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "materialId": "metal-dark"
+    }
+  ]
+}

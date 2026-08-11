@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": {
+    "id": "single-room",
+    "name": "Single room",
+    "expectedArea": 16
+  },
+  "units": "meters",
+  "coordinateSystem": "Y_UP_RIGHT_HANDED",
+  "defaults": {
+    "wallHeight": 2.8,
+    "wallThickness": 0.2,
+    "doorHeight": 2.1
+  },
+  "materials": [
+    {
+      "id": "floor",
+      "name": "Floor",
+      "baseColor": "#808080",
+      "roughness": 0.5,
+      "metalness": 0,
+      "opacity": 1,
+      "transmission": 0
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room-1",
+      "name": "Room",
+      "purpose": "living",
+      "floorMaterialId": "floor",
+      "polygon": [
+        { "x": -2, "z": -2 },
+        { "x": 2, "z": -2 },
+        { "x": 2, "z": 2 },
+        { "x": -2, "z": 2 }
+      ]
+    }
+  ],
+  "walls": [
+    {
+      "id": "wall-1",
+      "start": { "x": -2, "z": -2 },
+      "end": { "x": 2, "z": -2 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": true
+    }
+  ],
+  "doors": [],
+  "windows": [],
+  "furniture": []
+}

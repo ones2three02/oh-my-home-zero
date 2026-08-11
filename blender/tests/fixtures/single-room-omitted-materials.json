@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": {
+    "id": "single-room-omitted-materials",
+    "name": "Single Room Omitted Materials",
+    "expectedArea": 16
+  },
+  "units": "meters",
+  "coordinateSystem": "Y_UP_RIGHT_HANDED",
+  "defaults": {
+    "wallHeight": 2.8,
+    "wallThickness": 0.2,
+    "doorHeight": 2.1
+  },
+  "materials": [
+    {
+      "id": "floor-test",
+      "name": "Floor",
+      "baseColor": "#C8A878",
+      "roughness": 0.55,
+      "metalness": 0,
+      "opacity": 1,
+      "transmission": 0
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room-main",
+      "name": "Main Room",
+      "purpose": "living",
+      "floorMaterialId": "floor-test",
+      "polygon": [
+        { "x": 0, "z": 0 },
+        { "x": 4, "z": 0 },
+        { "x": 4, "z": 4 },
+        { "x": 0, "z": 4 }
+      ]
+    }
+  ],
+  "walls": [
+    {
+      "id": "wall-south",
+      "start": { "x": 0, "z": 0 },
+      "end": { "x": 4, "z": 0 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false
+    },
+    {
+      "id": "wall-north",
+      "start": { "x": 4, "z": 4 },
+      "end": { "x": 0, "z": 4 },
+      "thickness": 0.2,
+      "height": 2.8,
+      "exterior": false
+    }
+  ],
+  "doors": [
+    {
+      "id": "door-main",
+      "wallId": "wall-south",
+      "offset": 1,
+      "width": 0.9,
+      "height": 2.1,
+      "hinge": "left",
+      "swingDegrees": 90
+    }
+  ],
+  "windows": [
+    {
+      "id": "window-main",
+      "wallId": "wall-north",
+      "offset": 1.2,
+      "width": 1.6,
+      "height": 1.2,
+      "sillHeight": 0.9
+    }
+  ],
+  "furniture": [
+    {
+      "id": "fallback-chair",
+      "catalogId": "dining-chair",
+      "roomId": "room-main",
+      "position": { "x": 2, "y": 0, "z": 2 },
+      "rotationY": 0,
+      "scale": { "x": 1, "y": 1, "z": 1 }
+    }
+  ]
+}
